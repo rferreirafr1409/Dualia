@@ -3,7 +3,9 @@
 // Politique de confidentialité publique de Dualia. Contenu validé le
 // 08/09/2026 (identité légale R Digital Instore, sous-traitants audités :
 // Supabase eu-west-3, Vercel cdg1, Anthropic Ireland Limited via DPA
-// auto-intégré aux Commercial Terms). Section 9 (Arkhineo/eIDAS)
+// auto-intégré aux Commercial Terms). Mis à jour le 10/12/2026 (DUA-164) :
+// accord explicite pour l'IA, conservation 30 jours chez Anthropic,
+// traitement hors UE. Section 9 (Arkhineo/eIDAS)
 // volontairement neutralisée tant qu'aucun contrat n'est signé — ne pas
 // réintroduire de mention "certifié eIDAS" ici sans repasser par le
 // document interne dualia-politique-confidentialite-INTERNE.md.
@@ -49,7 +51,7 @@ const SECTIONS: Section[] = [
     titre: '5. Qui a accès à vos données',
     paragraphes: [
       "En interne : un accès strictement limité aux personnes qui en ont besoin, sous engagement de confidentialité.",
-      "Sous-traitants techniques, liés par un contrat de sous-traitance RGPD : hébergement de la base de données et de l'authentification en Union européenne, hébergement de notre infrastructure applicative en France, et un prestataire d'intelligence artificielle pour l'extraction automatisée assistée des documents juridiques et le traitement des tickets de dépenses (voir section 9).",
+      "Sous-traitants techniques, liés par un contrat de sous-traitance RGPD : hébergement de la base de données et de l'authentification en Union européenne, hébergement de notre infrastructure applicative en France, et un prestataire d'intelligence artificielle (Anthropic) pour la messagerie apaisée, la pré-lecture des documents juridiques et la lecture des tickets de dépenses, uniquement si vous l'avez accepté (voir section 9).",
       "Personnes que vous autorisez vous-même : l'autre parent rattaché au dossier familial, un membre du cercle familial élargi, ou un professionnel via le portail dédié. Ces accès sont toujours limités aux permissions que vous attribuez, et révocables à tout moment.",
       "Nous ne vendons, ne louons et ne partageons jamais vos données à des fins publicitaires ou de prospection commerciale.",
     ],
@@ -58,6 +60,7 @@ const SECTIONS: Section[] = [
     titre: '6. Transferts hors Union européenne',
     paragraphes: [
       "Nous privilégions autant que possible un hébergement en Union européenne. Lorsqu'un prestataire implique un transfert hors UE, nous nous engageons à mettre en place les garanties appropriées reconnues par la réglementation européenne (clauses contractuelles types ou cadre équivalent selon le prestataire).",
+      "Concrètement : la base de données et l'infrastructure applicative sont hébergées en Union européenne. Les données envoyées à l'intelligence artificielle, si vous l'avez accepté (section 9), sont traitées par Anthropic hors de l'Union européenne, principalement aux États-Unis, dans le cadre d'un accord de sous-traitance intégrant les clauses contractuelles types de la Commission européenne.",
     ],
   },
   {
@@ -76,8 +79,9 @@ const SECTIONS: Section[] = [
   {
     titre: '9. Fonctions assistées par une intelligence artificielle',
     paragraphes: [
-      "Dualia confie certaines analyses à un modèle d'intelligence artificielle fourni par Anthropic (Anthropic Ireland Ltd, traitement en Europe). Trois fonctions sont concernées : la messagerie, où chaque message envoyé peut recevoir une proposition de formulation plus apaisée, et où les messages affichés (les vôtres comme ceux de votre co-parent) sont analysés pour repérer dates, rendez-vous et dépenses ; les documents juridiques importés, pour une pré-lecture des clauses de garde, pensions et dates spéciales ; et les tickets de caisse photographiés, pour en extraire le montant, le commerçant et la date.",
-      "Les données transmises ne sont utilisées que pour produire la réponse attendue ; elles ne servent pas à entraîner un modèle et ne sont pas conservées par le fournisseur au-delà du traitement. Vous en êtes informé dans l'application avant le premier usage de chacune de ces fonctions.",
+      "Dualia confie certaines analyses à un modèle d'intelligence artificielle fourni par Anthropic (contractant : Anthropic Ireland, Limited ; traitement principalement aux États-Unis, voir section 6). Trois fonctions sont concernées : la messagerie, où chaque message envoyé peut recevoir une proposition de formulation plus apaisée, et où les messages affichés (les vôtres comme ceux de votre co-parent) sont analysés pour repérer dates, rendez-vous et dépenses ; les documents juridiques importés, pour une pré-lecture des clauses de garde, pensions et dates spéciales ; et les tickets de caisse photographiés, pour en extraire le montant, le commerçant et la date.",
+      "Ces fonctions ne sont activées qu'avec votre accord explicite, demandé dans l'application avant le premier envoi. Sans cet accord, rien n'est transmis et Dualia fonctionne sans elles. Les messages de votre co-parent ne sont analysés que s'il a lui aussi donné son accord. Vous pouvez retirer le vôtre à tout moment dans Famille › Mon compte.",
+      "Les données transmises ne sont utilisées que pour produire la réponse attendue et ne servent pas à entraîner un modèle. Le fournisseur les efface automatiquement dans un délai de 30 jours, sauf s'il doit les conserver plus longtemps pour faire respecter sa politique d'utilisation ou pour se conformer à la loi.",
       "Ces fonctionnalités proposent des informations, elles ne les inventent ni ne les certifient ; le document original reste la seule référence faisant foi ; elles ne prennent aucune décision à votre place ; et font l'objet d'une validation par vous avant intégration dans votre dossier familial.",
     ],
   },

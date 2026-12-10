@@ -42,7 +42,7 @@ const SECTIONS: Section[] = [
     paragraphes: [
       "Vous restez propriétaire des messages, photos, documents et informations que vous déposez dans Dualia. Vous nous accordez uniquement le droit technique de les héberger, de les afficher aux personnes que vous autorisez et de les traiter pour rendre le service.",
       "Vous vous engagez à ne déposer que des contenus licites, que vous avez le droit de partager, et à respecter l'autre parent dans vos échanges. Les contenus insultants, menaçants, ou portant atteinte à un enfant sont interdits.",
-      "Chaque parent peut signaler un message reçu. Dualia examine les signalements et peut, en cas de manquement grave ou répété, restreindre ou fermer un compte après en avoir informé la personne concernée.",
+      "Chaque parent peut signaler un message reçu. L'équipe Dualia est prévenue aussitôt et examine chaque signalement sous 24 heures ; elle peut, en cas de manquement grave ou répété, restreindre ou fermer un compte après en avoir informé la personne concernée.",
     ],
   },
   {

@@ -43,6 +43,7 @@ import { BACKEND_URL } from '../../constants/environnement';
 import { lireErreurBackend } from '../../lib/erreursBackend';
 import { decouperTicket } from '../../lib/tuilesTicket';
 import InformationIA from '../../components/InformationIA';
+import { demanderConsentementIA } from '../../lib/consentementIA';
 import { preparerTicketMobile } from '../../lib/tuilesTicketMobile';
 import ChampTexte from '../../components/ChampTexte';
 
@@ -571,6 +572,9 @@ function FinancesScreenInner() {
   };
 
   const lancerScan = async (depuisCamera: boolean) => {
+    // DUA-162 : la photo part chez Anthropic pour la lecture du ticket. On
+    // demande l'accord avant ; sans lui, le parent saisit la dépense à la main.
+    if (!(await demanderConsentementIA(langue))) return;
     if (Platform.OS === 'web') {
       if (depuisCamera) { webCameraInputRef.current?.click(); } else { webGalleryInputRef.current?.click(); }
       return;

@@ -42,6 +42,7 @@ import type { CadreFamilial, ReglePartage } from '../types';
 import { BACKEND_URL } from '../constants/environnement';
 import { messageErreurBackend } from '../lib/erreursBackend';
 import InformationIA from './InformationIA';
+import { demanderConsentementIA } from '../lib/consentementIA';
 
 
 const COLORS = {
@@ -324,6 +325,9 @@ export default function JugementUpload({ onTermine }: JugementUploadProps) {
 
   const choisirEtTraiterPdf = async () => {
     reinitialiser();
+    // DUA-162 : le texte du jugement part chez Anthropic pour la pré-lecture.
+    // Accord demandé avant le choix du fichier ; sans lui, rien n'est envoyé.
+    if (!(await demanderConsentementIA(langue))) return;
 
     const pick = await choisirFichierPDF();
     if (!pick) return;
