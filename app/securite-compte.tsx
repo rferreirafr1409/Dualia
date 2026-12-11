@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { supprimerMonCompte } from '../lib/suppressionCompte';
+import { useConsentementIA, demanderConsentementIA, enregistrerConsentementIA } from '../lib/consentementIA';
 import { TRADUCTIONS } from '../constants/i18n';
 import ChampTexte from '../components/ChampTexte';
 
@@ -68,12 +69,64 @@ type Facteur = {
   friendly_name?: string | null;
 };
 
+// DUA-162 : l'accord pour l'IA se donne ou se retire ici, a tout moment.
+const TEXTES_IA = {
+  fr: {
+    titre: "Aide de l'intelligence artificielle",
+    oui: "Activée : les messages, tickets et jugements que vous choisissez d'analyser sont envoyés à Anthropic. Ils ne servent pas à entraîner un modèle.",
+    non: "Désactivée : aucune donnée n'est envoyée à l'IA. Pas de reformulation, de repérage des rendez-vous ni de lecture automatique des tickets.",
+    activer: "Activer l'aide de l'IA",
+    desactiver: "Désactiver l'aide de l'IA",
+    erreur: "Le choix n'a pas pu être enregistré. Réessayez.",
+  },
+  pt: {
+    titre: 'Ajuda da inteligência artificial',
+    oui: 'Ativada: as mensagens, talões e sentenças que escolhe analisar são enviados à Anthropic. Não servem para treinar um modelo.',
+    non: 'Desativada: nenhum dado é enviado à IA. Sem reformulação, deteção de compromissos nem leitura automática de talões.',
+    activer: 'Ativar a ajuda da IA',
+    desactiver: 'Desativar a ajuda da IA',
+    erreur: 'Não foi possível guardar a escolha. Tente novamente.',
+  },
+  es: {
+    titre: 'Ayuda de la inteligencia artificial',
+    oui: 'Activada: los mensajes, tickets y sentencias que eliges analizar se envían a Anthropic. No se usan para entrenar un modelo.',
+    non: 'Desactivada: no se envía ningún dato a la IA. Sin reformulación, detección de citas ni lectura automática de tickets.',
+    activer: 'Activar la ayuda de la IA',
+    desactiver: 'Desactivar la ayuda de la IA',
+    erreur: 'No se pudo guardar la elección. Inténtalo de nuevo.',
+  },
+  en: {
+    titre: 'Artificial intelligence assistance',
+    oui: 'On: the messages, receipts and court orders you choose to analyse are sent to Anthropic. They are not used to train a model.',
+    non: 'Off: no data is sent to the AI. No rewording, appointment spotting or automatic receipt reading.',
+    activer: 'Turn on AI assistance',
+    desactiver: 'Turn off AI assistance',
+    erreur: 'Your choice could not be saved. Please try again.',
+  },
+};
+
 export default function SecuriteCompte() {
   const router = useRouter();
   const seDeconnecterDuStore = useStore((st) => st.seDeconnecter);
   const langue = useStore((st) => st.langue);
   const t = TRADUCTIONS[langue].securiteCompte;
   const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
+  const tIA = TEXTES_IA[langue] ?? TEXTES_IA.fr;
+  const accordIA = useConsentementIA();
+  const [accordIAEnCours, setAccordIAEnCours] = useState(false);
+
+  const basculerAccordIA = async () => {
+    setAccordIAEnCours(true);
+    try {
+      if (accordIA) await enregistrerConsentementIA(false);
+      else await demanderConsentementIA(langue);
+    } catch (e) {
+      console.error('[Dualia] Accord IA non modifié :', e);
+      notifier(t.erreurTitre, tIA.erreur);
+    } finally {
+      setAccordIAEnCours(false);
+    }
+  };
 
   const deconnexion = async () => {
     const confirme = await demanderConfirmation(
@@ -329,6 +382,25 @@ export default function SecuriteCompte() {
         </View>
       )}
 
+      {/* Accord pour l'IA (DUA-162, règle Apple 5.1.2(i)). */}
+      <View style={styles.carte}>
+        <Text style={styles.carteTitre}>{tIA.titre}</Text>
+        <Text style={styles.carteTexte}>{accordIA ? tIA.oui : tIA.non}</Text>
+        <TouchableOpacity
+          style={accordIA ? styles.boutonNeutre : styles.boutonPrincipal}
+          onPress={basculerAccordIA}
+          disabled={accordIAEnCours || accordIA === null}
+        >
+          {accordIAEnCours ? (
+            <ActivityIndicator color={accordIA ? COLORS.vert : COLORS.blanc} />
+          ) : (
+            <Text style={accordIA ? styles.boutonNeutreTexte : styles.boutonPrincipalTexte}>
+              {accordIA ? tIA.desactiver : tIA.activer}
+            </Text>
+          )}
+        </TouchableOpacity>
+      </View>
+
       {/* Déconnexion.
           Elle n'existait que pour les tiers. Un parent n'avait aucun moyen de
           retirer ses données d'un ordinateur partagé — or l'ordinateur familial
@@ -407,6 +479,15 @@ const styles = StyleSheet.create({
     borderColor: COLORS.rouge,
     marginTop: 4,
   },
+  boutonNeutre: {
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.vert,
+    marginTop: 4,
+  },
+  boutonNeutreTexte: { color: COLORS.vert, fontWeight: '600', fontSize: 14 },
   boutonSecondaireTexte: { color: COLORS.rouge, fontWeight: '600', fontSize: 14 },
   carteDanger: { borderColor: COLORS.rouge, borderWidth: 1 },
   lienPolitique: { alignSelf: 'center', paddingVertical: 12, marginBottom: 24 },

@@ -68,7 +68,7 @@ const LIBELLES: Record<Langue, Libelles> = {
         icone: 'sparkles-outline',
         titre: "L'IA, encadrée strictement",
         texte:
-          "Les fonctions assistées par IA (messagerie apaisée, lecture des tickets, import du jugement) sont confiées à Anthropic Ireland, Limited. Vos données ne servent jamais à entraîner leurs modèles — c'est un engagement contractuel, pas une intention. Traitement encadré par un accord de sous-traitance intégrant les clauses contractuelles types européennes.",
+          "Les fonctions assistées par IA (messagerie apaisée, lecture des tickets, import du jugement) sont confiées à Anthropic Ireland, Limited. Vos données ne servent jamais à entraîner leurs modèles — c'est un engagement contractuel, pas une intention. Traitement encadré par un accord de sous-traitance intégrant les clauses contractuelles types européennes. Rien ne part sans votre accord, et le fournisseur efface les données sous 30 jours.",
       },
       {
         icone: 'close-circle-outline',
@@ -80,7 +80,7 @@ const LIBELLES: Record<Langue, Libelles> = {
     politique: 'Voir la politique de confidentialité complète',
     cgu: "Lire les conditions d'utilisation",
     contact:
-      "Une question de sécurité ? Écrivez à securite@dualia.app — on répond, pas de formulaire qui part dans le vide.",
+      "Une question de sécurité ? Écrivez à contact@dualia.app — on répond, pas de formulaire qui part dans le vide.",
   },
   pt: {
     titre: 'Segurança',
@@ -115,7 +115,7 @@ const LIBELLES: Record<Langue, Libelles> = {
         icone: 'sparkles-outline',
         titre: 'A IA, estritamente enquadrada',
         texte:
-          'As funções assistidas por IA (mensagens apaziguadas, leitura de recibos, importação da sentença) são confiadas à Anthropic Ireland, Limited. Os seus dados nunca servem para treinar os modelos deles — é um compromisso contratual, não uma intenção. Tratamento enquadrado por um acordo de subcontratação que integra as cláusulas contratuais-tipo europeias.',
+          'As funções assistidas por IA (mensagens apaziguadas, leitura de recibos, importação da sentença) são confiadas à Anthropic Ireland, Limited. Os seus dados nunca servem para treinar os modelos deles — é um compromisso contratual, não uma intenção. Tratamento enquadrado por um acordo de subcontratação que integra as cláusulas contratuais-tipo europeias. Nada é enviado sem o seu acordo, e o prestador apaga os dados em 30 dias.',
       },
       {
         icone: 'close-circle-outline',
@@ -127,7 +127,7 @@ const LIBELLES: Record<Langue, Libelles> = {
     politique: 'Ver a política de privacidade completa',
     cgu: 'Ler as condições de utilização',
     contact:
-      'Uma questão de segurança? Escreva para securite@dualia.app — respondemos, sem formulários que caem no vazio.',
+      'Uma questão de segurança? Escreva para contact@dualia.app — respondemos, sem formulários que caem no vazio.',
   },
   es: {
     titre: 'Seguridad',
@@ -162,7 +162,7 @@ const LIBELLES: Record<Langue, Libelles> = {
         icone: 'sparkles-outline',
         titre: 'La IA, estrictamente regulada',
         texte:
-          'Las funciones asistidas por IA (mensajería apaciguada, lectura de tickets, importación de la sentencia) se confían a Anthropic Ireland, Limited. Tus datos nunca sirven para entrenar sus modelos — es un compromiso contractual, no una intención. Tratamiento regulado por un acuerdo de encargo de tratamiento que integra las cláusulas contractuales tipo europeas.',
+          'Las funciones asistidas por IA (mensajería apaciguada, lectura de tickets, importación de la sentencia) se confían a Anthropic Ireland, Limited. Tus datos nunca sirven para entrenar sus modelos — es un compromiso contractual, no una intención. Tratamiento regulado por un acuerdo de encargo de tratamiento que integra las cláusulas contractuales tipo europeas. Nada se envía sin tu consentimiento, y el proveedor borra los datos en 30 días.',
       },
       {
         icone: 'close-circle-outline',
@@ -174,7 +174,7 @@ const LIBELLES: Record<Langue, Libelles> = {
     politique: 'Ver la política de privacidad completa',
     cgu: 'Leer las condiciones de uso',
     contact:
-      '¿Una pregunta sobre seguridad? Escribe a securite@dualia.app — respondemos, sin formularios que se pierden en el vacío.',
+      '¿Una pregunta sobre seguridad? Escribe a contact@dualia.app — respondemos, sin formularios que se pierden en el vacío.',
   },
   en: {
     titre: 'Security',
@@ -209,7 +209,7 @@ const LIBELLES: Record<Langue, Libelles> = {
         icone: 'sparkles-outline',
         titre: 'AI, strictly controlled',
         texte:
-          'AI-assisted features (calmer messaging, receipt reading, court order import) are entrusted to Anthropic Ireland, Limited. Your data is never used to train their models — this is a contractual commitment, not an intention. Processing is governed by a data processing agreement incorporating the EU standard contractual clauses.',
+          'AI-assisted features (calmer messaging, receipt reading, court order import) are entrusted to Anthropic Ireland, Limited. Your data is never used to train their models — this is a contractual commitment, not an intention. Processing is governed by a data processing agreement incorporating the EU standard contractual clauses. Nothing is sent without your consent, and the provider deletes the data within 30 days.',
       },
       {
         icone: 'close-circle-outline',
@@ -221,7 +221,7 @@ const LIBELLES: Record<Langue, Libelles> = {
     politique: 'Read the full privacy policy',
     cgu: 'Read the terms of use',
     contact:
-      'A security question? Write to securite@dualia.app — we reply, no form that vanishes into the void.',
+      'A security question? Write to contact@dualia.app — we reply, no form that vanishes into the void.',
   },
 };
 

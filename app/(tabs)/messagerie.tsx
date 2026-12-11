@@ -35,6 +35,7 @@ import { TAILLE_MAX_BASE64, estHeic, estUneImage, normaliserType, typeImageStock
 import { ouvrirFichierStocke } from '../../lib/ouvrirFichierStocke';
 import { BACKEND_URL } from '../../constants/environnement';
 import InformationIA from '../../components/InformationIA';
+import { useConsentementIA, lireConsentementsFamille } from '../../lib/consentementIA';
 import { signalerMessage } from '../../lib/signalements';
 import { confirmer, alerter } from '../../lib/dialogue';
 
@@ -284,6 +285,17 @@ export default function MessagerieScreen() {
   const ajouterMessage = useStore((s) => s.ajouterMessage);
   const familleId = useStore((s) => s.familleId);
   const parents = useStore((s) => s.parents);
+  // DUA-162 : accord explicite avant tout envoi a l'IA (regle Apple
+  // 5.1.2(i)). Le mien, et celui de chaque parent de la famille : un message
+  // n'est analyse que si son auteur a lui aussi accepte.
+  const accordIA = useConsentementIA();
+  const [accordsFamille, setAccordsFamille] = React.useState<Record<string, boolean>>({});
+  React.useEffect(() => {
+    if (!familleId || accordIA !== true) return;
+    let actif = true;
+    lireConsentementsFamille(familleId).then((r) => { if (actif) setAccordsFamille(r); });
+    return () => { actif = false; };
+  }, [familleId, accordIA]);
   const ls = LIBELLES_SIGNALEMENT[langue] ?? LIBELLES_SIGNALEMENT.fr;
   const [signalementEnCours, setSignalementEnCours] = React.useState<string | null>(null);
 
@@ -494,7 +506,9 @@ export default function MessagerieScreen() {
     // l'école se suffit souvent à elle-même.
     if ((!texte && !piece) || verificationEnCours || preparationPiece || envoiEnCours) return;
 
-    if (texte) {
+    // Sans accord pour l'IA, le message part tel quel, sans passer par la
+    // reformulation (DUA-162).
+    if (texte && accordIA === true) {
       setVerificationEnCours(true);
       try {
         const reponse = await fetchAvecRetry(MODERATE_MESSAGE_URL, {
@@ -538,8 +552,15 @@ export default function MessagerieScreen() {
   const enfants = useStore((s) => s.enfants);
 
   React.useEffect(() => {
+    // DUA-162 : rien ne part a l'analyse sans mon accord. Le message n'est
+    // pas marque comme analyse : il le sera si l'accord arrive plus tard.
+    if (accordIA !== true) return;
     messages.forEach((msg) => {
       if (messagesAnalyses.includes(msg.id) || analysesLancees.has(msg.id)) return;
+      // Ni sans l'accord de son auteur : les mots du co-parent ne partent pas
+      // chez un tiers s'il ne l'a pas permis.
+      const auteurUuid = parents[msg.expediteurId]?.uuid;
+      if (!auteurUuid || !accordsFamille[auteurUuid]) return;
       analysesLancees.add(msg.id);
       marquerMessageAnalyse(msg.id);
       const age = Date.now() - new Date(msg.dateEnvoi).getTime();
@@ -584,7 +605,7 @@ export default function MessagerieScreen() {
         }
       })();
     });
-  }, [messages]);
+  }, [messages, accordIA, accordsFamille]);
 
   const confirmerSuggestion = (msgId: string) => {
     const sug = suggestions[msgId];
@@ -797,8 +818,8 @@ export default function MessagerieScreen() {
           </View>
         ) : null}
 
-        {/* Information sur l'IA (DUA-099) : affichée jusqu'à ce que le parent
-            ait dit « J'ai compris », une fois par appareil. */}
+        {/* Invitation à activer l'aide de l'IA (DUA-099, DUA-162) : montrée
+            tant que le parent n'a pas donné son accord. */}
         <InformationIA contexte="messagerie" cle="messagerie" />
 
         {/* Pièce en attente : visible au-dessus de la zone de saisie, et

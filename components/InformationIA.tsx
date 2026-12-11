@@ -11,27 +11,34 @@
 // du co-parent sans un mot.
 //
 // Deux usages :
-//   <InformationIA contexte="messagerie" cle="messagerie" />  bandeau avec
-//     « J'ai compris », memorise sur l'appareil, qui disparait ensuite ;
-//   <InformationIA contexte="ticket" />  simple note, toujours visible.
+//   <InformationIA contexte="messagerie" cle="messagerie" />  invitation a
+//     activer l'aide de l'IA, montree tant que le parent n'a pas accepte
+//     (DUA-162 : un accord explicite, plus une simple information). « Plus
+//     tard » la masque sur cet appareil ; l'accord se donne aussi dans Mon
+//     compte ;
+//   <InformationIA contexte="ticket" />  simple note, toujours visible. Le
+//     scan lui-meme demande l'accord avant tout envoi (lib/consentementIA).
 
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useStore } from '../store/useStore';
+import { useConsentementIA, demanderConsentementIA } from '../lib/consentementIA';
 import { COLORS, FONTS, SPACING } from '../constants/theme';
 
 type Contexte = 'messagerie' | 'ticket' | 'jugement';
 
-const TEXTES: Record<'fr' | 'pt' | 'es' | 'en', Record<Contexte, string> & { savoirPlus: string; compris: string }> = {
+const TEXTES: Record<'fr' | 'pt' | 'es' | 'en', Record<Contexte, string> & { savoirPlus: string; compris: string; invitation: string; activer: string }> = {
   fr: {
     messagerie:
       "Les messages de cette conversation, les vôtres comme ceux de votre co-parent, sont analysés par une intelligence artificielle (Anthropic) pour proposer une formulation plus apaisée et repérer les dates et rendez-vous. Ils ne servent pas à entraîner un modèle.",
     ticket: "La lecture du ticket est faite par une intelligence artificielle (Anthropic). La photo ne sert pas à entraîner un modèle. Vérifiez le montant avant de valider.",
     jugement: "La lecture du document est faite par une intelligence artificielle (Anthropic). Le document ne sert pas à entraîner un modèle. Seul l'original fait foi : vous validez chaque clause.",
     savoirPlus: 'En savoir plus',
-    compris: "J'ai compris",
+    compris: 'Plus tard',
+    invitation: "L'aide de l'IA est désactivée. Si vous l'activez, vos messages (et ceux de votre co-parent, s'il a lui aussi accepté) sont analysés par Anthropic pour proposer une formulation plus apaisée et repérer les rendez-vous. Ils ne servent pas à entraîner un modèle.",
+    activer: "Activer l'aide",
   },
   pt: {
     messagerie:
@@ -39,7 +46,9 @@ const TEXTES: Record<'fr' | 'pt' | 'es' | 'en', Record<Contexte, string> & { sav
     ticket: 'A leitura do talão é feita por uma inteligência artificial (Anthropic). A foto não serve para treinar um modelo. Verifique o valor antes de validar.',
     jugement: 'A leitura do documento é feita por uma inteligência artificial (Anthropic). O documento não serve para treinar um modelo. Só o original faz fé: valida cada cláusula.',
     savoirPlus: 'Saber mais',
-    compris: 'Entendi',
+    compris: 'Mais tarde',
+    invitation: 'A ajuda da IA está desativada. Se a ativar, as suas mensagens (e as do outro progenitor, se ele também tiver aceite) são analisadas pela Anthropic para sugerir um tom mais calmo e identificar compromissos. Não servem para treinar um modelo.',
+    activer: 'Ativar a ajuda',
   },
   es: {
     messagerie:
@@ -47,7 +56,9 @@ const TEXTES: Record<'fr' | 'pt' | 'es' | 'en', Record<Contexte, string> & { sav
     ticket: 'La lectura del ticket la hace una inteligencia artificial (Anthropic). La foto no se usa para entrenar un modelo. Comprueba el importe antes de validar.',
     jugement: 'La lectura del documento la hace una inteligencia artificial (Anthropic). El documento no se usa para entrenar un modelo. Solo el original da fe: validas cada cláusula.',
     savoirPlus: 'Saber más',
-    compris: 'Entendido',
+    compris: 'Más tarde',
+    invitation: 'La ayuda de la IA está desactivada. Si la activas, tus mensajes (y los del otro progenitor, si él también ha aceptado) son analizados por Anthropic para proponer un tono más calmado y detectar citas. No se usan para entrenar un modelo.',
+    activer: 'Activar la ayuda',
   },
   en: {
     messagerie:
@@ -55,11 +66,15 @@ const TEXTES: Record<'fr' | 'pt' | 'es' | 'en', Record<Contexte, string> & { sav
     ticket: 'The receipt is read by an artificial intelligence (Anthropic). The photo is not used to train a model. Check the amount before confirming.',
     jugement: 'The document is read by an artificial intelligence (Anthropic). The document is not used to train a model. Only the original is authoritative: you confirm each clause.',
     savoirPlus: 'Learn more',
-    compris: 'Got it',
+    compris: 'Later',
+    invitation: "AI assistance is off. If you turn it on, your messages (and your co-parent's, if they have also agreed) are analysed by Anthropic to suggest a calmer wording and spot appointments. They are not used to train a model.",
+    activer: 'Turn on',
   },
 };
 
-const PREFIXE_CLE = 'dualia-ia-compris-';
+// Nouvelle cle : l'ancien « J'ai compris » ne vaut pas accord, l'invitation
+// doit reapparaitre une fois chez ceux qui l'avaient fermee.
+const PREFIXE_CLE = 'dualia-ia-plus-tard-';
 
 type Props = {
   contexte: Contexte;
@@ -74,6 +89,7 @@ export default function InformationIA({ contexte, cle }: Props) {
   // Tant qu'on ne sait pas si le parent a deja compris, on n'affiche rien :
   // un bandeau qui clignote a chaque ouverture serait pire que pas de bandeau.
   const [visible, setVisible] = useState<boolean>(!cle);
+  const accord = useConsentementIA();
 
   useEffect(() => {
     if (!cle) return;
@@ -90,18 +106,29 @@ export default function InformationIA({ contexte, cle }: Props) {
   };
 
   if (!visible) return null;
+  // Invitation : rien tant que l'accord n'est pas lu, rien une fois donne.
+  if (cle && accord !== false) return null;
+
+  const activer = async () => {
+    await demanderConsentementIA(langue);
+  };
 
   return (
     <View style={styles.bandeau}>
-      <Text style={styles.texte}>{t[contexte]}</Text>
+      <Text style={styles.texte}>{cle ? t.invitation : t[contexte]}</Text>
       <View style={styles.actions}>
         <Pressable onPress={() => router.push('/confidentialite' as any)} hitSlop={6}>
           <Text style={styles.lien}>{t.savoirPlus}</Text>
         </Pressable>
         {cle ? (
-          <Pressable onPress={comprendre} style={styles.boutonCompris} hitSlop={6}>
-            <Text style={styles.boutonComprisTexte}>{t.compris}</Text>
-          </Pressable>
+          <View style={styles.boutons}>
+            <Pressable onPress={comprendre} hitSlop={6}>
+              <Text style={styles.lien}>{t.compris}</Text>
+            </Pressable>
+            <Pressable onPress={activer} style={styles.boutonCompris} hitSlop={6}>
+              <Text style={styles.boutonComprisTexte}>{t.activer}</Text>
+            </Pressable>
+          </View>
         ) : null}
       </View>
     </View>
@@ -122,6 +149,7 @@ const styles = StyleSheet.create({
   texte: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.ardoise, lineHeight: 17 },
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   lien: { fontFamily: FONTS.bodySemibold, fontSize: 12, color: COLORS.vert, textDecorationLine: 'underline' },
+  boutons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   boutonCompris: { backgroundColor: COLORS.vert, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
   boutonComprisTexte: { fontFamily: FONTS.bodySemibold, fontSize: 12, color: COLORS.blanc },
 });

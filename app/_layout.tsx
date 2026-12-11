@@ -5,6 +5,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../constants/theme';
+import { oublierConsentementIA, lireConsentementIA } from '../lib/consentementIA';
 import { useStore } from '../store/useStore';
 import { supabase } from '../constants/supabase';
 import GardeInactivite from '../components/GardeInactivite';
@@ -118,11 +119,19 @@ export default function RootLayout() {
     // redemarrage, en lisant le stockage local.
     const { data: abonnement } = supabase.auth.onAuthStateChange((evenement) => {
       if (evenement === 'SIGNED_OUT') {
+        // L'accord pour l'IA est celui d'un compte (DUA-162).
+        oublierConsentementIA();
         useStore.getState().purgerDonneesFamiliales();
         useStore.setState({ accesTiers: null, sessionActive: false });
       }
       if (evenement === 'SIGNED_IN' || evenement === 'TOKEN_REFRESHED') {
         useStore.setState({ sessionActive: true });
+      }
+      if (evenement === 'SIGNED_IN') {
+        // Relu hors du rappel : un appel a supabase.auth pendant
+        // onAuthStateChange peut bloquer le client.
+        oublierConsentementIA();
+        setTimeout(() => { lireConsentementIA().catch(() => {}); }, 0);
       }
     });
     return () => abonnement.subscription.unsubscribe();
