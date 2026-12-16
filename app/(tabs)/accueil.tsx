@@ -240,7 +240,9 @@ export default function AccueilScreen() {
   const decisionsEnAttente = decisions.filter((d) => d.statut === 'proposée' || d.statut === 'en_attente');
   const depensesNonReglees = depenses.filter((d) => !d.rembourse);
   const nbSuggestionsMessages = Object.keys(suggestionsMessages).length;
-  const nbATraiter = decisionsEnAttente.length + nbSuggestionsMessages;
+  // La cloche ne compte que ce qui attend MA réponse : une proposition que
+  // j'ai faite attend l'autre parent, pas moi.
+  const nbATraiter = decisionsEnAttente.filter((d) => d.auteurId !== parentActif).length + nbSuggestionsMessages;
   // La carte Finances affichait la DERNIERE dépense saisie, en gros
   // caractères sous le mot « Finances » : ni solde, ni total, ni reste à
   // payer. On affiche ce que tout le monde vient y chercher — qui doit

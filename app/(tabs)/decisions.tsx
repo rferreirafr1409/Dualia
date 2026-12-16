@@ -7,7 +7,8 @@ import { useStore } from '../../store/useStore';
 import { alerter } from '../../lib/dialogue';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
 import { ShieldIcon, ExportIcon } from '../../components/icons';
-import { StatutDecision } from '../../types';
+import { StatutDecision, ParentRole } from '../../types';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { TRADUCTIONS } from '../../constants/i18n';
 import JugementUpload from '../../components/JugementUpload';
 import { formatMontant } from '../../lib/comptes';
@@ -44,6 +45,8 @@ const L = {
     aVerifier: 'Ce cadre n’est pas encore vérifié',
     aVerifierAction: 'Reprendre la vérification',
     voirPiece: 'Voir la pièce au coffre-fort',
+    attenteReponseDe: "En attente de la réponse de",
+    autreParent: "l'autre parent",
     reimporter: 'Remplacer par un nouveau document',
     bandeauTitre: 'Une décision encadre votre organisation ?',
     bandeauTexte:
@@ -71,6 +74,8 @@ const L = {
     aVerifier: 'Este marco aún no está verificado',
     aVerifierAction: 'Retomar la verificación',
     voirPiece: 'Ver el documento en la caja fuerte',
+    attenteReponseDe: "Esperando la respuesta de",
+    autreParent: "el otro progenitor",
     reimporter: 'Sustituir por un nuevo documento',
     bandeauTitre: '¿Una decisión enmarca vuestra organización?',
     bandeauTexte:
@@ -98,6 +103,8 @@ const L = {
     aVerifier: 'Este enquadramento ainda não foi verificado',
     aVerifierAction: 'Retomar a verificação',
     voirPiece: 'Ver o documento no cofre',
+    attenteReponseDe: "A aguardar a resposta de",
+    autreParent: "o outro progenitor",
     reimporter: 'Substituir por um novo documento',
     bandeauTitre: 'Uma decisão enquadra a vossa organização?',
     bandeauTexte:
@@ -125,6 +132,8 @@ const L = {
     aVerifier: 'This framework has not been checked yet',
     aVerifierAction: 'Resume checking',
     voirPiece: 'View the document in the vault',
+    attenteReponseDe: "Waiting for a reply from",
+    autreParent: "the other parent",
     reimporter: 'Replace with a new document',
     bandeauTitre: 'Does a decision frame your arrangements?',
     bandeauTexte:
@@ -419,7 +428,17 @@ export default function DecisionsScreen() {
         ) : null}
 
         {filtered.map((decision) => {
-          const needsAction = decision.statut === 'en_attente' || decision.statut === 'proposée';
+          const enAttente = decision.statut === 'en_attente' || decision.statut === 'proposée';
+          // Seul l'AUTRE parent répond. L'auteur voyait Accepter / Refuser
+          // sur sa propre proposition, et pouvait donc « accepter » seul un
+          // accord censé engager les deux : sans valeur, et trompeur devant
+          // un juge. La base refuse aussi ce geste (trigger
+          // decisions_reponse_autre_parent).
+          const jeSuisAuteur = decision.auteurId === parentActif;
+          const needsAction = enAttente && !jeSuisAuteur;
+          const roleAutre: ParentRole = parentActif === 'A' ? 'B' : 'A';
+          const nomAutre = (parents[roleAutre]?.nom ?? '').trim();
+          const prenomAutre = nomAutre && !/^Parent [12]$/.test(nomAutre) ? nomAutre.split(' ')[0] : l.autreParent;
           const canExport = decision.statut === 'acceptée';
           const author = parents[decision.auteurId]?.nom ?? decision.auteurId;
 
@@ -450,6 +469,13 @@ export default function DecisionsScreen() {
                   >
                     <Text style={styles.btnRefuseText}>{t.refuser}</Text>
                   </Pressable>
+                </View>
+              ) : null}
+
+              {enAttente && jeSuisAuteur ? (
+                <View style={styles.attenteRow}>
+                  <Ionicons name="time-outline" size={14} color={COLORS.ardoise} />
+                  <Text style={styles.attenteTexte}>{l.attenteReponseDe} {prenomAutre}</Text>
                 </View>
               ) : null}
 
@@ -607,6 +633,8 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: FONTS.display, fontSize: 15.5, color: COLORS.vertProfond, marginTop: 4 },
   cardDescription: { fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.ardoise, marginTop: 5, lineHeight: 18 },
   actions: { flexDirection: 'row', gap: SPACING.sm, marginTop: SPACING.md },
+  attenteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.md },
+  attenteTexte: { fontFamily: FONTS.body, fontSize: 13, color: COLORS.ardoise, fontStyle: 'italic' },
   btn: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 9 },
   btnAccept: { backgroundColor: COLORS.vert },
   btnAcceptéext: { fontFamily: FONTS.bodySemibold, fontSize: 12.5, color: COLORS.blanc },
