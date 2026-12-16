@@ -27,7 +27,7 @@ begin
 
   select id into mon_parent
   from parents
-  where user_id = moi and famille_id = coalesce(new.famille_id, old.famille_id)
+  where user_id = moi and famille_id = new.famille_id
   limit 1;
 
   if tg_op = 'INSERT' then
