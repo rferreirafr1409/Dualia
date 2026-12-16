@@ -15,6 +15,7 @@ import { COLORS, SPACING, FONTS, RADIUS } from '../constants/theme';
 import { TRADUCTIONS } from '../constants/i18n';
 import type { Foyer, ParentRole } from '../types';
 import { retour } from '../lib/navigation';
+import DemandesEnAttente from '../components/DemandesEnAttente';
 
 export default function ParentsFoyersScreen() {
   const router = useRouter();
@@ -167,6 +168,10 @@ export default function ParentsFoyersScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Les demandes d'acces d'un co-parent n'apparaissaient que sur
+            l'accueil. C'est pourtant ici qu'on vient voir qui est dans
+            l'espace. Ne rend rien quand il n'y a rien. */}
+        <DemandesEnAttente />
         <Text style={styles.sectionLabel}>{t.sectionParents}</Text>
         {(['A', 'B'] as ParentRole[]).map((role) => {
           const p = parents[role];

@@ -23,7 +23,7 @@
 // Journal. Aucun contenu de remplissage. Les widgets masqués restent listés
 // dans /personnaliser-home.
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Image, TextInput, useWindowDimensions, Modal, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,6 +44,17 @@ import JourneeModal from '../../components/JourneeModal';
 import Drapeau from '../../components/Drapeau';
 import MemoryAccordionRow from '../../components/MemoryAccordionRow';
 import type { JournalEntry, ParentRole, DocumentItem } from '../../types';
+import { alerter, confirmer } from '../../lib/dialogue';
+
+// Menu de la pastille « initiale » en haut a droite. Elle ressemble a un
+// avatar de compte, et c'est la qu'on la touche pour se deconnecter : elle ne
+// faisait rien, ce qui passait pour une panne.
+const LIBELLES_MENU_COMPTE: Record<'fr' | 'pt' | 'es' | 'en', { monCompte: string; ouvrirMenu: string }> = {
+  fr: { monCompte: 'Mon compte', ouvrirMenu: 'Menu du compte' },
+  pt: { monCompte: 'A minha conta', ouvrirMenu: 'Menu da conta' },
+  es: { monCompte: 'Mi cuenta', ouvrirMenu: 'Menú de la cuenta' },
+  en: { monCompte: 'My account', ouvrirMenu: 'Account menu' },
+};
 
 const LOCALES = { fr, pt, es, en: enGB };
 const DESKTOP_BREAKPOINT = 1100;
@@ -157,6 +168,44 @@ export default function AccueilScreen() {
   const [journeeVisible, setJourneeVisible] = useState(false);
   const [recherche, setRecherche] = useState('');
   const [langueMenuOuvert, setLangueMenuOuvert] = useState(false);
+  const [compteMenuPos, setCompteMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const [deconnexionEnCours, setDeconnexionEnCours] = useState(false);
+  const avatarRef = useRef<View>(null);
+  const seDeconnecter = useStore((s) => s.seDeconnecter);
+  const lCompte = LIBELLES_MENU_COMPTE[langue] ?? LIBELLES_MENU_COMPTE.fr;
+
+  // Le menu s'ouvre sous la pastille, mesuree a l'ecran : une position fixe
+  // tomberait sous l'encoche d'un iPhone, ou ailleurs sur une tablette.
+  const ouvrirMenuCompte = () => {
+    const repli = { top: 62, right: SPACING.md };
+    if (!avatarRef.current) { setCompteMenuPos(repli); return; }
+    avatarRef.current.measureInWindow((x, y, w, h) => {
+      if (!w && !h) { setCompteMenuPos(repli); return; }
+      setCompteMenuPos({ top: y + h + 6, right: Math.max(SPACING.sm, width - (x + w)) });
+    });
+  };
+
+  const allerMonCompte = () => {
+    setCompteMenuPos(null);
+    router.push('/securite-compte' as any);
+  };
+
+  // Meme parcours que le bouton de Mon compte : confirmation, purge de
+  // l'appareil, retour a l'ecran de connexion.
+  const deconnexionDepuisMenu = async () => {
+    setCompteMenuPos(null);
+    const tc = t.securiteCompte;
+    const ok = await confirmer(tc.deconnexionTitre, tc.deconnexionConfirmCorps, tc.deconnexionTitre, tc.annuler, true);
+    if (!ok) return;
+    setDeconnexionEnCours(true);
+    try {
+      const fermeeCoteServeur = await seDeconnecter();
+      if (!fermeeCoteServeur) alerter(tc.deconnecteAppareilTitre, tc.deconnecteAppareilCorps);
+      router.replace('/connexion' as any);
+    } finally {
+      setDeconnexionEnCours(false);
+    }
+  };
 
   const initialeMoi = initialeParent(parents[parentActif]?.nom);
   const nomsEnfants = enfants.length > 0 ? enfants.map((e) => e.prenom).join(' & ') : familyCard.enfants;
@@ -191,7 +240,9 @@ export default function AccueilScreen() {
   const decisionsEnAttente = decisions.filter((d) => d.statut === 'proposée' || d.statut === 'en_attente');
   const depensesNonReglees = depenses.filter((d) => !d.rembourse);
   const nbSuggestionsMessages = Object.keys(suggestionsMessages).length;
-  const nbATraiter = decisionsEnAttente.length + nbSuggestionsMessages;
+  // La cloche ne compte que ce qui attend MA réponse : une proposition que
+  // j'ai faite attend l'autre parent, pas moi.
+  const nbATraiter = decisionsEnAttente.filter((d) => d.auteurId !== parentActif).length + nbSuggestionsMessages;
   // La carte Finances affichait la DERNIERE dépense saisie, en gros
   // caractères sous le mot « Finances » : ni solde, ni total, ni reste à
   // payer. On affiche ce que tout le monde vient y chercher — qui doit
@@ -614,9 +665,21 @@ export default function AccueilScreen() {
               <View style={styles.bellBadge}><Text style={styles.bellBadgeTxt}>{nbATraiter}</Text></View>
             ) : null}
           </Pressable>
-          <View style={[styles.avatar, { backgroundColor: COLORS.vert }]}>
-            <Text style={styles.avatarText}>{initialeMoi}</Text>
-          </View>
+          <Pressable
+            ref={avatarRef}
+            onPress={ouvrirMenuCompte}
+            disabled={deconnexionEnCours}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={lCompte.ouvrirMenu}
+            style={({ pressed }) => [styles.avatar, { backgroundColor: COLORS.vert }, pressed && { opacity: 0.7 }]}
+          >
+            {deconnexionEnCours ? (
+              <ActivityIndicator size="small" color={COLORS.blanc} />
+            ) : (
+              <Text style={styles.avatarText}>{initialeMoi}</Text>
+            )}
+          </Pressable>
         </View>
       </View>
 
@@ -644,6 +707,36 @@ export default function AccueilScreen() {
                 </Pressable>
               );
             })}
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={compteMenuPos !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCompteMenuPos(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setCompteMenuPos(null)}>
+          <View style={[styles.compteMenu, compteMenuPos ?? undefined]}>
+            {prenom ? <Text style={styles.compteMenuNom} numberOfLines={1}>{nomBrut}</Text> : null}
+            <Pressable
+              onPress={allerMonCompte}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.langDropdownItem, pressed && styles.langDropdownItemActive]}
+            >
+              <Ionicons name="person-circle-outline" size={18} color={COLORS.vertProfond} />
+              <Text style={styles.langDropdownText}>{lCompte.monCompte}</Text>
+            </Pressable>
+            <View style={styles.compteMenuSeparateur} />
+            <Pressable
+              onPress={deconnexionDepuisMenu}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.langDropdownItem, pressed && styles.langDropdownItemActive]}
+            >
+              <Ionicons name="log-out-outline" size={18} color={COLORS.erreur} />
+              <Text style={[styles.langDropdownText, { color: COLORS.erreur }]}>{t.securiteCompte.deconnexionTitre}</Text>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>
@@ -769,6 +862,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 9,
     paddingHorizontal: 14, paddingVertical: 9,
   },
+  compteMenu: {
+    position: 'absolute',
+    backgroundColor: COLORS.blanc, borderWidth: 1, borderColor: LIGNE_CARTE,
+    borderRadius: RADIUS.md, paddingVertical: 4, minWidth: 190, maxWidth: 260,
+    shadowColor: '#173f32', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.16, shadowRadius: 16,
+    elevation: 10,
+  },
+  compteMenuNom: {
+    fontFamily: FONTS.bodySemibold, fontSize: 12, color: COLORS.ardoise,
+    paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4,
+  },
+  compteMenuSeparateur: { height: 1, backgroundColor: LIGNE_CARTE, marginVertical: 2 },
   langDropdownItemActive: { backgroundColor: `${COLORS.vert}14` },
   langDropdownText: { flex: 1, fontFamily: FONTS.body, fontSize: 12.5, color: COLORS.texte },
   langDropdownTextActive: { fontFamily: FONTS.bodySemibold, color: COLORS.vertProfond },
