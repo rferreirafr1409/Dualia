@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "O Dualia acede às suas fotografias para anexar um talão, um comprovativo, um documento, uma fotografia do seu filho ou uma recordação.",
+    "NSCameraUsageDescription": "O Dualia utiliza a câmara para digitalizar um talão ou um comprovativo."
+  }
+}

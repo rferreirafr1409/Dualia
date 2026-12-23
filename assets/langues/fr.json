@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Dualia accède à vos photos pour joindre un ticket, un justificatif, un document, une photo de votre enfant ou un souvenir.",
+    "NSCameraUsageDescription": "Dualia utilise l'appareil photo pour scanner un ticket ou un justificatif."
+  }
+}

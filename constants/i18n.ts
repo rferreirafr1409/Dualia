@@ -2255,10 +2255,10 @@ export const TRADUCTIONS = {
       autresSemaine: (n: number) => `+${n} outro${n > 1 ? 's' : ''} esta semana`,
       prochainEchangeTexte: (jours: number, prenom: string) =>
         jours === 0
-          ? `Troca hoje, com o(a) ${prenom}`
+          ? `Troca hoje, em casa de ${prenom}`
           : jours === 1
-          ? `Próxima troca amanhã, com o(a) ${prenom}`
-          : `Próxima troca em ${jours} dias, com o(a) ${prenom}`,
+          ? `Próxima troca amanhã, em casa de ${prenom}`
+          : `Próxima troca em ${jours} dias, em casa de ${prenom}`,
       rechercherPlaceholder: 'Pesquisar na Dualia…',
       avecToi: (pluriel: boolean) => (pluriel ? 'estão contigo' : 'está contigo'),
       avecAutre: (nom: string, pluriel: boolean) => (pluriel ? `estão com ${nom}` : `está com ${nom}`),
