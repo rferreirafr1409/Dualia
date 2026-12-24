@@ -11,6 +11,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform }
 import { useRouter } from 'expo-router';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import type { ConfigFoyers } from '../types';
 
@@ -44,58 +45,56 @@ export default function ConfigurerFoyerScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.titre}</Text>
-        <Text style={styles.sousTitre}>{t.sousTitre}</Text>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.titre}</Text>
+      <Text style={styles.sousTitre}>{t.sousTitre}</Text>
 
-        <Pressable
-          style={[styles.option, choix === 'deux_foyers' && styles.optionActive]}
-          onPress={() => setChoix('deux_foyers')}
-        >
-          <View style={[styles.radio, choix === 'deux_foyers' && styles.radioActive]}>
-            {choix === 'deux_foyers' ? <View style={styles.radioPoint} /> : null}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.optionTitre}>{t.deuxFoyersTitre}</Text>
-            <Text style={styles.optionDesc}>{t.deuxFoyersDesc}</Text>
-          </View>
-        </Pressable>
+      <Pressable
+        style={[styles.option, choix === 'deux_foyers' && styles.optionActive]}
+        onPress={() => setChoix('deux_foyers')}
+      >
+        <View style={[styles.radio, choix === 'deux_foyers' && styles.radioActive]}>
+          {choix === 'deux_foyers' ? <View style={styles.radioPoint} /> : null}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.optionTitre}>{t.deuxFoyersTitre}</Text>
+          <Text style={styles.optionDesc}>{t.deuxFoyersDesc}</Text>
+        </View>
+      </Pressable>
 
-        <Pressable
-          style={[styles.option, choix === 'foyer_commun' && styles.optionActive]}
-          onPress={() => setChoix('foyer_commun')}
-        >
-          <View style={[styles.radio, choix === 'foyer_commun' && styles.radioActive]}>
-            {choix === 'foyer_commun' ? <View style={styles.radioPoint} /> : null}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.optionTitre}>{t.foyerCommunTitre}</Text>
-            <Text style={styles.optionDesc}>{t.foyerCommunDesc}</Text>
-          </View>
-        </Pressable>
+      <Pressable
+        style={[styles.option, choix === 'foyer_commun' && styles.optionActive]}
+        onPress={() => setChoix('foyer_commun')}
+      >
+        <View style={[styles.radio, choix === 'foyer_commun' && styles.radioActive]}>
+          {choix === 'foyer_commun' ? <View style={styles.radioPoint} /> : null}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.optionTitre}>{t.foyerCommunTitre}</Text>
+          <Text style={styles.optionDesc}>{t.foyerCommunDesc}</Text>
+        </View>
+      </Pressable>
 
-        <Text style={styles.reassurance}>{t.reassurance}</Text>
+      <Text style={styles.reassurance}>{t.reassurance}</Text>
 
-        <Pressable
-          style={[styles.boutonPrincipal, !choix && styles.boutonDisabled]}
-          onPress={valider}
-          disabled={!choix || chargement}
-        >
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{t.continuer}</Text>
-          )}
-        </Pressable>
-      </View>
-    </View>
+      <Pressable
+        style={[styles.boutonPrincipal, !choix && styles.boutonDisabled]}
+        onPress={valider}
+        disabled={!choix || chargement}
+      >
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{t.continuer}</Text>
+        )}
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl },
+  contentCentre: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, paddingVertical: SPACING.xl },
   titre: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
 

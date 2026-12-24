@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import {
   View, Text, TouchableOpacity, Modal, TextInput, StyleSheet, ActivityIndicator,
-  KeyboardAvoidingView, Keyboard, Platform, Pressable,
+  Keyboard, Platform, Pressable,
 } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS, TYPOGRAPHY } from '../constants/theme';
+import { FondModale } from './EcranFormulaire';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import ChampTexte from './ChampTexte';
@@ -118,7 +119,7 @@ export default function RetourBetaBouton() {
         {/* DUA-152 : sur iPhone, le clavier cachait le bouton « Envoyer ».
             La fenêtre remonte au-dessus du clavier, et toucher à côté du
             champ le ferme. */}
-        <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <FondModale style={styles.overlay}>
           <Pressable style={styles.carte} onPress={Keyboard.dismiss} accessible={false}>
             {succes ? (
               <View style={{ alignItems: 'center', paddingVertical: 24 }}>
@@ -183,7 +184,7 @@ export default function RetourBetaBouton() {
               </>
             )}
           </Pressable>
-        </KeyboardAvoidingView>
+        </FondModale>
       </Modal>
     </>
   );

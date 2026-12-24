@@ -55,7 +55,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   TouchableOpacity,
   TextInput,
   Linking,
@@ -64,6 +63,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS, SPACING, TYPOGRAPHY, RADIUS } from '../../constants/theme';
+import EcranFormulaire from '../../components/EcranFormulaire';
 import { useStore } from '../../store/useStore';
 import { entetesBackend } from '../../lib/appelBackend';
 import { supabase } from '../../constants/supabase';
@@ -424,11 +424,7 @@ export default function CafScreen() {
         </View>
       </LinearGradient>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <EcranFormulaire style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {!cadreValide ? (
           <View style={styles.carte}>
             <Ionicons name="document-text-outline" size={22} color={COLORS.ardoise} />
@@ -619,7 +615,7 @@ export default function CafScreen() {
             libellés pasEncore* restent pour le jour où le calcul existera. */}
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </EcranFormulaire>
     </SafeAreaView>
   );
 }
@@ -637,7 +633,7 @@ const styles = StyleSheet.create({
   headerTitre: { fontSize: TYPOGRAPHY.xl, fontWeight: TYPOGRAPHY.bold, color: COLORS.blanc },
   headerSous: { fontSize: TYPOGRAPHY.sm, color: 'rgba(255,255,255,0.75)', marginTop: SPACING.xs },
 
-  scroll: { flex: 1, marginTop: -SPACING.lg },
+  scroll: { flex: 1, marginTop: -SPACING.lg, backgroundColor: 'transparent' },
   scrollContent: { paddingHorizontal: SPACING.xl, paddingTop: SPACING.lg },
 
   carte: {

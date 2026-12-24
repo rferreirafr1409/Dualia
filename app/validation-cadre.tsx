@@ -35,6 +35,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { planifierGarde, NOTES_JUGEMENT } from '../lib/gardeJugement';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import { FondModale } from '../components/EcranFormulaire';
 import { libellesConditions, listerConditions, aDesConditions } from '../lib/conditionsCadre';
 import { formatMontant } from '../lib/comptes';
 import { TRADUCTIONS } from '../constants/i18n';
@@ -756,7 +757,7 @@ export default function ValidationCadreScreen() {
       )}
 
       <Modal visible={!!modifModalRegle} animationType="fade" transparent onRequestClose={() => setModifModalRegle(null)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitre}>{t.modalTitre}</Text>
             <Text style={styles.modalLabel}>{t.modalLabel}</Text>
@@ -780,7 +781,7 @@ export default function ValidationCadreScreen() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </FondModale>
       </Modal>
     </View>
   );

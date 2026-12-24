@@ -19,16 +19,19 @@
 
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
+  Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { cheminInvitationEnAttente } from '../lib/invitationEnAttente';
+import { cheminInvitationEnAttente, lireInvitationEnAttente } from '../lib/invitationEnAttente';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
+import ChampMotDePasse from '../components/ChampMotDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 import { consommerMotifInactivite } from '../lib/inactivite';
+import { estEmailNonConfirme, traduireErreurAuth } from '../constants/motDePasse';
+import { lienApplication } from '../constants/liens';
 
 function alertCompat(titre: string, message?: string) {
   if (Platform.OS === 'web') {
@@ -44,6 +47,10 @@ export default function ConnexionScreen() {
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [chargement, setChargement] = useState(false);
+  // Compte cree mais adresse pas encore confirmee : on le dit, et on propose
+  // de renvoyer l'e-mail, au lieu de repondre « mot de passe incorrect ».
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const [renvoye, setRenvoye] = useState(false);
 
   // Pourquoi la personne se retrouve-t-elle ici ? Sans cette explication, une
   // deconnexion automatique se lit comme une panne, et le parent recommence
@@ -60,6 +67,8 @@ export default function ConnexionScreen() {
     }
 
     setChargement(true);
+    setAConfirmer(false);
+    setRenvoye(false);
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
@@ -91,12 +100,41 @@ export default function ConnexionScreen() {
 
       router.replace('/(tabs)/accueil');
     } catch (err: any) {
-      // Message volontairement générique : ne pas révéler si c'est l'email
-      // ou le mot de passe qui est incorrect (bonne pratique de sécurité).
-      alertCompat(t.connexionImpossibleTitre, t.connexionImpossibleCorps);
+      if (estEmailNonConfirme(err?.message)) {
+        setAConfirmer(true);
+        alertCompat(t.emailNonConfirmeTitre, traduireErreurAuth(err.message, langue));
+        return;
+      }
+      // Pour des identifiants refusés, le message reste volontairement
+      // générique : ne pas révéler si c'est l'email ou le mot de passe qui est
+      // incorrect. Les autres causes (réseau, trop d'essais) sont dites telles
+      // quelles : elles étaient toutes annoncées comme un mauvais mot de passe.
+      alertCompat(t.connexionImpossibleTitre, traduireErreurAuth(err?.message, langue));
     } finally {
       setChargement(false);
     }
+  };
+
+  const renvoyerConfirmation = async () => {
+    setChargement(true);
+    // Un co-parent invite doit revenir sur son invitation, pas sur la
+    // creation d'un espace a lui.
+    const invitation = await lireInvitationEnAttente();
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: {
+        emailRedirectTo: invitation
+          ? lienApplication('rejoindre', { token: invitation.token })
+          : lienApplication('creer-espace'),
+      },
+    });
+    setChargement(false);
+    if (error) {
+      alertCompat(t.connexionImpossibleTitre, traduireErreurAuth(error.message, langue));
+      return;
+    }
+    setRenvoye(true);
   };
 
   return (
@@ -119,17 +157,19 @@ export default function ConnexionScreen() {
         placeholderTextColor={COLORS.ardoise}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="username"
         returnKeyType="next"
       />
 
       <Text style={styles.label}>{t.motDePasse}</Text>
-      <TextInput
+      <ChampMotDePasse
         style={styles.input}
         value={motDePasse}
         onChangeText={setMotDePasse}
         placeholder={t.motDePassePlaceholder}
         placeholderTextColor={COLORS.ardoise}
-        secureTextEntry
         returnKeyType="go"
         onSubmitEditing={seConnecter}
       />
@@ -145,6 +185,16 @@ export default function ConnexionScreen() {
           <Text style={styles.boutonPrincipalTexte}>{t.bouton}</Text>
         )}
       </Pressable>
+
+      {aConfirmer ? (
+        renvoye ? (
+          <Text style={styles.lienTexteSecondaire}>{t.renvoye}</Text>
+        ) : (
+          <Pressable onPress={renvoyerConfirmation} disabled={chargement}>
+            <Text style={styles.lienTexteSecondaire}>{t.renvoyer}</Text>
+          </Pressable>
+        )
+      ) : null}
 
       <Pressable onPress={() => router.push('/creer-espace' as any)}>
         <Text style={styles.lienTexteSecondaire}>{t.pasDeCompte}</Text>

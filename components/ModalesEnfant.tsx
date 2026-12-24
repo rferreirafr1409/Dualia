@@ -27,6 +27,7 @@ import { useStore } from '../store/useStore';
 import { Enfant, ContactUrgence } from '../types';
 import { jourLocal } from '../lib/dates';
 import { COLORS, SPACING, TYPOGRAPHY, RADIUS } from '../constants/theme';
+import { alerter } from '../lib/dialogue';
 import { TRADUCTIONS } from '../constants/i18n';
 import DatePickerField from './DatePickerField';
 import { lireConsentementSante, enregistrerConsentementSante } from '../lib/consentementSante';
@@ -172,6 +173,11 @@ export function ModaleEnfant({
         );
       }
       onFermer();
+    } catch (e) {
+      // La fenetre reste ouverte avec la saisie : elle se fermait comme si la
+      // fiche etait enregistree, et l'enfant disparaissait au rechargement.
+      console.error('[Dualia] Fiche enfant non enregistrée :', e);
+      alerter(t.echecTitre, t.echecCorps);
     } finally {
       setEnvoi(false);
     }
@@ -183,7 +189,12 @@ export function ModaleEnfant({
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView style={styles.modal} contentContainerStyle={{ paddingBottom: SPACING.xxxl }}>
+        <ScrollView
+          style={styles.modal}
+          contentContainerStyle={{ paddingBottom: SPACING.xxxl }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
           <View style={styles.modalPoignee} />
           <Text style={styles.modalTitre}>
             {enfant ? t.modalTitreEdition : t.modalTitreAjout}
@@ -368,7 +379,12 @@ export function ModaleContactUrgence({
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.modal}>
+        <ScrollView
+          style={[styles.modal, { flexGrow: 0 }]}
+          contentContainerStyle={{ paddingBottom: SPACING.xxxl }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        >
           <View style={styles.modalPoignee} />
           <Text style={styles.modalTitre}>{t.modalTitreContact}</Text>
 
@@ -415,7 +431,7 @@ export function ModaleContactUrgence({
               <Text style={styles.btnValiderTxt}>{t.ajouter}</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );

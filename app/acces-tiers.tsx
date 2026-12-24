@@ -27,6 +27,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import { FondModale } from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import type { RoleTiers, Tiers } from '../types';
 import { retour } from '../lib/navigation';
@@ -421,9 +422,9 @@ export default function AccesTiersScreen() {
 
       {/* Formulaire d'invitation */}
       <Modal visible={modalOuverte} animationType="slide" transparent onRequestClose={() => setModalOuverte(false)}>
-        <View style={styles.modalFond}>
+        <FondModale style={styles.modalFond}>
           <View style={styles.modalCarte}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <Text style={styles.modalTitre}>{t.modalTitre}</Text>
 
               <Text style={styles.label}>{t.champRole}</Text>
@@ -460,6 +461,7 @@ export default function AccesTiersScreen() {
                 placeholderTextColor={COLORS.ardoise}
                 autoCapitalize="none"
                 keyboardType="email-address"
+                autoCorrect={false}
               />
 
               {/* Le périmètre, enfant par enfant. Jamais « tous » par défaut. */}
@@ -523,7 +525,7 @@ export default function AccesTiersScreen() {
               </View>
             </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
 
       {/* Le lien, montré juste après la création */}

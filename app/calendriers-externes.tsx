@@ -11,10 +11,11 @@
 // utilise à la place un <input type="file"> HTML natif.
 
 import React, { useState, useRef } from 'react';
-import { View, Text, Pressable, StyleSheet, ScrollView, TextInput, Switch, Alert, Platform } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Switch, Alert, Platform } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { useCalendriersExternes } from '../hooks/useCalendriersExternes';
 import { choisirFichierICS } from '../lib/pickerFichierICS';
 import { alerter, confirmer } from '../lib/dialogue';
@@ -311,7 +312,7 @@ export default function CalendriersExternesScreen() {
         <View style={{ width: 32 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.contenu} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <EcranFormulaire contentContainerStyle={styles.contenu}>
         <Text style={styles.sousTitre}>{l.sousTitre}</Text>
 
         {erreur ? <Text style={styles.erreurTexte}>{erreur}</Text> : null}
@@ -428,7 +429,7 @@ export default function CalendriersExternesScreen() {
             <Text style={styles.btnAjouterTexte}>{l.ajouterCalendrier}</Text>
           </Pressable>
         )}
-      </ScrollView>
+      </EcranFormulaire>
     </View>
   );
 }

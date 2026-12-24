@@ -697,6 +697,7 @@ export default function DocumentsScreen() {
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}

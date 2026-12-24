@@ -23,17 +23,17 @@ import { COLORS } from '../constants/theme';
 // Pas de 'on-drag' sur le web : il s'y declenche a chaque defilement, y
 // compris celui du navigateur vers le champ, et fermerait le clavier aussitot.
 export function EcranFormulaire({
-  children, contentContainerStyle,
-}: { children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle> }) {
+  children, contentContainerStyle, style,
+}: { children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle>; style?: StyleProp<ViewStyle> }) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
-      style={styles.ecran}
+      style={[styles.ecran, style]}
       behavior={Platform.OS === 'android' ? 'padding' : undefined}
       keyboardVerticalOffset={insets.top}
     >
       <ScrollView
-        style={styles.ecran}
+        style={styles.defilement}
         contentContainerStyle={contentContainerStyle}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -58,6 +58,7 @@ export function FondModale({ children, style }: { children: ReactNode; style?: S
 
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: COLORS.ivoire },
+  defilement: { flex: 1 },
 });
 
 export default EcranFormulaire;

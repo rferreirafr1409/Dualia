@@ -5,12 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  ScrollView,
   ActivityIndicator,
   Alert,
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { supprimerMonCompte } from '../lib/suppressionCompte';
@@ -313,7 +313,7 @@ export default function SecuriteCompte() {
   const secretFormate = (s: string) => s.match(/.{1,4}/g)?.join(' ') || s;
 
   return (
-    <ScrollView style={styles.conteneur} contentContainerStyle={styles.contenu}>
+    <EcranFormulaire contentContainerStyle={styles.contenu}>
       <TouchableOpacity onPress={retourner} style={styles.retour}>
         <Text style={styles.retourTexte}>{t.retour}</Text>
       </TouchableOpacity>
@@ -442,7 +442,7 @@ export default function SecuriteCompte() {
       <TouchableOpacity onPress={() => router.push('/confidentialite' as any)} style={styles.lienPolitique}>
         <Text style={styles.lienPolitiqueTexte}>{t.lirePolitique}</Text>
       </TouchableOpacity>
-    </ScrollView>
+    </EcranFormulaire>
   );
 }
 

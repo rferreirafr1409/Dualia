@@ -11,13 +11,14 @@
 
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
+  Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
+import { traduireErreurAuth } from '../constants/motDePasse';
 import { retour } from '../lib/navigation';
 import { useStore } from '../store/useStore';
 
@@ -36,7 +37,6 @@ const LIBELLES: Record<Langue, {
   champRequis: string;
   champRequisTexte: string;
   erreur: string;
-  erreurGenerique: string;
 }> = {
   fr: {
     verifiezTitre: 'Vérifiez votre boîte mail',
@@ -51,7 +51,6 @@ const LIBELLES: Record<Langue, {
     champRequis: 'Champ requis',
     champRequisTexte: 'Renseigne ton adresse email.',
     erreur: 'Erreur',
-    erreurGenerique: 'Une erreur est survenue.',
   },
   pt: {
     verifiezTitre: 'Verifique o seu email',
@@ -66,7 +65,6 @@ const LIBELLES: Record<Langue, {
     champRequis: 'Campo obrigatório',
     champRequisTexte: 'Indique o seu endereço de email.',
     erreur: 'Erro',
-    erreurGenerique: 'Ocorreu um erro.',
   },
   es: {
     verifiezTitre: 'Revisa tu correo',
@@ -81,7 +79,6 @@ const LIBELLES: Record<Langue, {
     champRequis: 'Campo obligatorio',
     champRequisTexte: 'Indica tu dirección de email.',
     erreur: 'Error',
-    erreurGenerique: 'Se ha producido un error.',
   },
   en: {
     verifiezTitre: 'Check your inbox',
@@ -96,7 +93,6 @@ const LIBELLES: Record<Langue, {
     champRequis: 'Required field',
     champRequisTexte: 'Please enter your email address.',
     erreur: 'Error',
-    erreurGenerique: 'Something went wrong.',
   },
 };
 
@@ -138,7 +134,7 @@ export default function MotDePasseOublieScreen() {
       // pas dans la base : ça évite de révéler quels emails sont inscrits.
       setLienEnvoye(true);
     } catch (err: any) {
-      alertCompat(l.erreur, err.message ?? l.erreurGenerique);
+      alertCompat(l.erreur, traduireErreurAuth(err?.message, langue));
     } finally {
       setChargement(false);
     }
@@ -146,19 +142,17 @@ export default function MotDePasseOublieScreen() {
 
   if (lienEnvoye) {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{l.verifiezTitre}</Text>
-          <Text style={styles.sousTitre}>{l.verifiezTexte(email.trim())}</Text>
-          {Platform.OS !== 'web' && (
-            <Text style={styles.sousTitre}>{l.verifiezMobile}</Text>
-          )}
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{l.verifiezTitre}</Text>
+        <Text style={styles.sousTitre}>{l.verifiezTexte(email.trim())}</Text>
+        {Platform.OS !== 'web' && (
+          <Text style={styles.sousTitre}>{l.verifiezMobile}</Text>
+        )}
 
-          <Pressable style={styles.boutonSecondaire} onPress={() => router.replace('/connexion' as any)}>
-            <Text style={styles.boutonSecondaireTexte}>{l.retourConnexion}</Text>
-          </Pressable>
-        </View>
-      </View>
+        <Pressable style={styles.boutonSecondaire} onPress={() => router.replace('/connexion' as any)}>
+          <Text style={styles.boutonSecondaireTexte}>{l.retourConnexion}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -176,6 +170,9 @@ export default function MotDePasseOublieScreen() {
         placeholderTextColor={COLORS.ardoise}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
       />
 
       <Pressable style={styles.boutonPrincipal} onPress={envoyerLien} disabled={chargement}>

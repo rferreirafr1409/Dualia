@@ -28,7 +28,8 @@ import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
-import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
+import ChampMotDePasse from '../components/ChampMotDePasse';
+import { aideMotDePasse, estErreurReseau, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 
 function alertCompat(titre: string, message?: string) {
   if (Platform.OS === 'web') {
@@ -251,10 +252,13 @@ export default function RejoindreAccesScreen() {
       setVerification('invalide');
       return;
     }
+    setVerification('en_cours');
     supabase.rpc('get_invitation_tiers_info', { p_token: token }).then(({ data, error }) => {
       const info = data?.[0];
       if (error || !info) {
-        setMotifRefus(l.motifInexistant);
+        setMotifRefus(
+          estErreurReseau(error?.message) ? traduireErreurAuth(error?.message, langue) : l.motifInexistant
+        );
         setVerification('invalide');
         return;
       }
@@ -302,27 +306,38 @@ export default function RejoindreAccesScreen() {
       // Supabase renvoie vers la « Site URL » du projet et le jeton
       // disparait : une nounou ou un grand-parent devait retrouver le
       // message d'origine pour reprendre.
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password: motDePasse,
-        options: { emailRedirectTo: lienApplication('rejoindre-acces', { token }) },
-      });
+      //
+      // La connexion passe d'abord : une fois l'adresse confirmee, signUp ne
+      // rend NI erreur NI session (il ne dit pas que le compte existe), et
+      // l'ecran redemandait une confirmation deja faite, sans fin. Meme
+      // correction que dans rejoindre.tsx.
+      const { data: connexion, error: erreurConnexion } =
+        await supabase.auth.signInWithPassword({ email: email.trim(), password: motDePasse });
+      if (!erreurConnexion && connexion.session) {
+        sessionCreee = true;
+      } else if (erreurConnexion && !/invalid login credentials/i.test(erreurConnexion.message ?? '')) {
+        // Adresse non confirmee, reseau, trop d'essais : on le dit tel quel.
+        throw erreurConnexion;
+      }
 
-      if (authError) {
-        // L'adresse existe déjà : c'est le cas normal d'une personne qui a
-        // dû confirmer son e-mail et revient sur le lien. On la connecte au
-        // lieu de lui opposer une erreur qu'elle ne peut pas résoudre.
-        const { error: erreurConnexion } = await supabase.auth.signInWithPassword({
+      if (!sessionCreee) {
+        const { data: authData, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password: motDePasse,
+          options: { emailRedirectTo: lienApplication('rejoindre-acces', { token }) },
         });
-        if (erreurConnexion) throw authError;
-        sessionCreee = true;
-      } else if (!authData.session) {
-        alertCompat(l.confirmationTitre, l.confirmationMsg);
-        setChargement(false);
-        return;
-      } else {
+
+        if (authError) throw authError;
+        if (!authData.session) {
+          // Compte existant, mais mot de passe different : aucun e-mail n'est
+          // parti, il ne faut donc pas en promettre un.
+          if ((authData.user?.identities?.length ?? 0) === 0) {
+            throw new Error('Invalid login credentials');
+          }
+          alertCompat(l.confirmationTitre, l.confirmationMsg);
+          setChargement(false);
+          return;
+        }
         sessionCreee = true;
       }
 
@@ -368,19 +383,17 @@ export default function RejoindreAccesScreen() {
 
   if (verification === 'invalide') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{l.lienInvalideTitre}</Text>
-          <Text style={styles.sousTitre}>
-            {motifRefus} {proposerConnexion ? '' : l.lienInvalideSuite}
-          </Text>
-          {proposerConnexion ? (
-            <Pressable style={styles.boutonPrincipal} onPress={() => router.replace('/connexion' as any)}>
-              <Text style={styles.boutonPrincipalTexte}>{l.allerConnexion}</Text>
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{l.lienInvalideTitre}</Text>
+        <Text style={styles.sousTitre}>
+          {motifRefus} {proposerConnexion ? '' : l.lienInvalideSuite}
+        </Text>
+        {/* Toujours une sortie : une nounou deconnectee par inactivite est
+            renvoyee ici sans jeton, et doit pouvoir se reconnecter. */}
+        <Pressable style={styles.boutonPrincipal} onPress={() => router.replace('/connexion' as any)}>
+          <Text style={styles.boutonPrincipalTexte}>{l.allerConnexion}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -420,16 +433,19 @@ export default function RejoindreAccesScreen() {
         placeholderTextColor={COLORS.ardoise}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
       />
 
       <Text style={styles.label}>{l.motDePasse}</Text>
-      <TextInput
+      <ChampMotDePasse
+        nouveau
         style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
         value={motDePasse}
         onChangeText={setMotDePasse}
         placeholder={aideMotDePasse(langue)}
         placeholderTextColor={COLORS.ardoise}
-        secureTextEntry
         returnKeyType="done"
       />
       <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
@@ -452,7 +468,7 @@ export default function RejoindreAccesScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
   centreEcran: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.ivoire },
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl },
+  contentCentre: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, paddingVertical: SPACING.xl },
   contenu: { paddingHorizontal: SPACING.xl, paddingTop: SPACING.xxxl, paddingBottom: SPACING.xxxl },
   titre: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.lg },

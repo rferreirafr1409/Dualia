@@ -21,13 +21,14 @@
 
 import React, { useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
+  Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
+import ChampMotDePasse from '../components/ChampMotDePasse';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 
@@ -148,33 +149,29 @@ export default function ReinitialiserMotDePasseScreen() {
 
   if (etatEcran === 'echec') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.lienInvalideTitre}</Text>
-          <Text style={styles.sousTitre}>{t.lienInvalideCorps}</Text>
-          <Pressable style={styles.boutonPrincipal} onPress={() => router.replace('/mot-de-passe-oublie' as any)}>
-            <Text style={styles.boutonPrincipalTexte}>{t.demanderNouveauLien}</Text>
-          </Pressable>
-        </View>
-      </View>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.lienInvalideTitre}</Text>
+        <Text style={styles.sousTitre}>{t.lienInvalideCorps}</Text>
+        <Pressable style={styles.boutonPrincipal} onPress={() => router.replace('/mot-de-passe-oublie' as any)}>
+          <Text style={styles.boutonPrincipalTexte}>{t.demanderNouveauLien}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
   if (etatEcran === 'pret_a_confirmer') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.reinitialiserTitre}</Text>
-          <Text style={styles.sousTitre}>{t.reinitialiserCorps}</Text>
-          <Pressable style={styles.boutonPrincipal} onPress={confirmerEtEtablirSession} disabled={chargement}>
-            {chargement ? (
-              <ActivityIndicator color={COLORS.blanc} />
-            ) : (
-              <Text style={styles.boutonPrincipalTexte}>{t.continuer}</Text>
-            )}
-          </Pressable>
-        </View>
-      </View>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.reinitialiserTitre}</Text>
+        <Text style={styles.sousTitre}>{t.reinitialiserCorps}</Text>
+        <Pressable style={styles.boutonPrincipal} onPress={confirmerEtEtablirSession} disabled={chargement}>
+          {chargement ? (
+            <ActivityIndicator color={COLORS.blanc} />
+          ) : (
+            <Text style={styles.boutonPrincipalTexte}>{t.continuer}</Text>
+          )}
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -184,13 +181,13 @@ export default function ReinitialiserMotDePasseScreen() {
       <Text style={styles.sousTitre}>{t.choisirCorps}</Text>
 
       <Text style={styles.label}>{t.nouveauMotDePasse}</Text>
-      <TextInput
+      <ChampMotDePasse
+        nouveau
         style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
         value={motDePasse}
         onChangeText={setMotDePasse}
         placeholder={aideMotDePasse(langue)}
         placeholderTextColor={COLORS.ardoise}
-        secureTextEntry
         returnKeyType="done"
       />
       <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
@@ -198,13 +195,13 @@ export default function ReinitialiserMotDePasseScreen() {
       </Text>
 
       <Text style={styles.label}>{t.confirmerMotDePasse}</Text>
-      <TextInput
+      <ChampMotDePasse
+        nouveau
         style={[styles.input, !!erreurConfirmation && styles.inputErreur]}
         value={confirmation}
         onChangeText={setConfirmation}
         placeholder={t.confirmerPlaceholder}
         placeholderTextColor={COLORS.ardoise}
-        secureTextEntry
         returnKeyType="done"
       />
       {erreurConfirmation ? (

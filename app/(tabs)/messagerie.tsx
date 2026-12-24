@@ -479,7 +479,7 @@ export default function MessagerieScreen() {
       }
     }
 
-    ajouterMessage({
+    const enregistrement = ajouterMessage({
       id: 'msg-' + Date.now(),
       expediteurId: parentActif,
       contenu,
@@ -498,6 +498,9 @@ export default function MessagerieScreen() {
     setPiece(null);
     setAlerte(null);
     setEnvoiEnCours(false);
+    // Message refuse ou reseau coupe : le texte revient dans le champ, sauf si
+    // la personne a deja commence a ecrire autre chose.
+    if (!(await enregistrement)) setTexteEnvoi((actuel) => actuel || contenu);
   };
 
   const envoyerMessage = async () => {
@@ -663,7 +666,7 @@ export default function MessagerieScreen() {
         <Text style={styles.subtitle}>{t.sousTitre}</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Sur un espace neuf, cet écran affichait une grande zone vide sous
             son en-tête, sans un mot — alors que c'est le premier écran
             montré. Les trois autres écrans de contenu ont leur état vide ;

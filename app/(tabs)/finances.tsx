@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, Pressable, Modal, TextInput, Alert, ActivityIndicator,
-  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Platform } from 'react-native';
@@ -23,6 +22,7 @@ import { useRouter } from 'expo-router';
 import { useStore } from '../../store/useStore';
 import { entetesBackend } from '../../lib/appelBackend';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
+import { FondModale } from '../../components/EcranFormulaire';
 import { Depense, CategorieDepense, ParentRole, CategorieRegle, ReglePartage } from '../../types';
 import DatePickerField from '../../components/DatePickerField';
 import { TRADUCTIONS } from '../../constants/i18n';
@@ -1173,7 +1173,7 @@ function FinancesScreenInner() {
       </ScrollView>
 
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
-        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <View style={styles.modalHeader}>
@@ -1458,7 +1458,7 @@ function FinancesScreenInner() {
               </Pressable>
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
+        </FondModale>
       </Modal>
 
       <Modal visible={scanRecapVisible} animationType="slide" transparent onRequestClose={() => setScanRecapVisible(false)}>
