@@ -852,7 +852,7 @@ export default function DocumentsScreen() {
       <Modal visible={formVisible} animationType="slide" transparent onRequestClose={fermerForm}>
         <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modal}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <View style={styles.modalPoignee} />
               <Text style={styles.modalTitre}>{documentEnEdition ? t.modalTitreModifier : t.modalTitre}</Text>
 

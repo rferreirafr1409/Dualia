@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { COLORS, SPACING, FONTS, RADIUS } from '../constants/theme';
+import { FondModale } from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import type { Foyer, ParentRole } from '../types';
 import { retour } from '../lib/navigation';
@@ -239,9 +240,9 @@ export default function ParentsFoyersScreen() {
       </ScrollView>
 
       <Modal visible={!!foyerOuvert} animationType="slide" transparent onRequestClose={() => setFoyerOuvert(null)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <Text style={styles.modalTitre}>
                 {monFoyer ? t.modifierFoyer : foyerOuvert?.nom}
               </Text>
@@ -359,11 +360,11 @@ export default function ParentsFoyersScreen() {
               </View>
             </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
 
       <Modal visible={prenomOuvert} animationType="slide" transparent onRequestClose={() => setPrenomOuvert(false)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitre}>{t.modifierPrenom}</Text>
             <Text style={styles.fieldLabel}>{t.prenom}</Text>
@@ -394,7 +395,7 @@ export default function ParentsFoyersScreen() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </FondModale>
       </Modal>
     </SafeAreaView>
   );

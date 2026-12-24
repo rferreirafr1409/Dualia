@@ -97,7 +97,7 @@ export default function PersonnaliserTransmissionScreen() {
         <View style={{ width: 32 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         <Text style={styles.sectionLabel}>{t.sectionParDefaut}</Text>
         {ITEMS_TRANSMISSION_DEFAUT.map((item) => {
           const c = configParCle.get(item.id);

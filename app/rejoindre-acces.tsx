@@ -19,7 +19,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, ScrollView, ActivityIndicator, Alert, Platform,
+  View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -27,6 +27,7 @@ import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 
 function alertCompat(titre: string, message?: string) {
@@ -384,68 +385,67 @@ export default function RejoindreAccesScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.contenu} showsVerticalScrollIndicator={false}>
-        <Text style={styles.titre}>
-          {nomParent ? l.titreAvecParent(nomParent) : l.titreSansParent}
-        </Text>
-        <Text style={styles.sousTitre}>{l.sousTitre(nomTiers, roleTiers)}</Text>
+    <EcranFormulaire contentContainerStyle={styles.contenu}>
+      <Text style={styles.titre}>
+        {nomParent ? l.titreAvecParent(nomParent) : l.titreSansParent}
+      </Text>
+      <Text style={styles.sousTitre}>{l.sousTitre(nomTiers, roleTiers)}</Text>
 
-        <View style={styles.encadre}>
-          <Text style={styles.encadreTitre}>{l.verrez}</Text>
-          {l.listeVerrez.map((ligne) => (
-            <View key={ligne} style={styles.ligne}>
-              <Ionicons name="checkmark-circle" size={15} color={COLORS.vert} />
-              <Text style={styles.ligneTexte}>{ligne}</Text>
-            </View>
-          ))}
-        </View>
+      <View style={styles.encadre}>
+        <Text style={styles.encadreTitre}>{l.verrez}</Text>
+        {l.listeVerrez.map((ligne) => (
+          <View key={ligne} style={styles.ligne}>
+            <Ionicons name="checkmark-circle" size={15} color={COLORS.vert} />
+            <Text style={styles.ligneTexte}>{ligne}</Text>
+          </View>
+        ))}
+      </View>
 
-        <View style={[styles.encadre, styles.encadreSombre]}>
-          <Text style={styles.encadreTitre}>{l.verrezPas}</Text>
-          {l.listeVerrezPas.map((ligne) => (
-            <View key={ligne} style={styles.ligne}>
-              <Ionicons name="close-circle" size={15} color={COLORS.ardoise} />
-              <Text style={styles.ligneTexte}>{ligne}</Text>
-            </View>
-          ))}
-        </View>
+      <View style={[styles.encadre, styles.encadreSombre]}>
+        <Text style={styles.encadreTitre}>{l.verrezPas}</Text>
+        {l.listeVerrezPas.map((ligne) => (
+          <View key={ligne} style={styles.ligne}>
+            <Ionicons name="close-circle" size={15} color={COLORS.ardoise} />
+            <Text style={styles.ligneTexte}>{ligne}</Text>
+          </View>
+        ))}
+      </View>
 
-        <Text style={styles.label}>{l.email}</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="vous@exemple.com"
-          placeholderTextColor={COLORS.ardoise}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+      <Text style={styles.label}>{l.email}</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="vous@exemple.com"
+        placeholderTextColor={COLORS.ardoise}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
 
-        <Text style={styles.label}>{l.motDePasse}</Text>
-        <TextInput
-          style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
-          value={motDePasse}
-          onChangeText={setMotDePasse}
-          placeholder={aideMotDePasse(langue)}
-          placeholderTextColor={COLORS.ardoise}
-          secureTextEntry
-        />
-        <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
-          {erreurMotDePasse ?? aideMotDePasse(langue)}
-        </Text>
+      <Text style={styles.label}>{l.motDePasse}</Text>
+      <TextInput
+        style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
+        value={motDePasse}
+        onChangeText={setMotDePasse}
+        placeholder={aideMotDePasse(langue)}
+        placeholderTextColor={COLORS.ardoise}
+        secureTextEntry
+        returnKeyType="done"
+      />
+      <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
+        {erreurMotDePasse ?? aideMotDePasse(langue)}
+      </Text>
 
-        <Pressable style={styles.boutonPrincipal} onPress={accepter} disabled={chargement}>
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{l.activer}</Text>
-          )}
-        </Pressable>
+      <Pressable style={styles.boutonPrincipal} onPress={accepter} disabled={chargement}>
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{l.activer}</Text>
+        )}
+      </Pressable>
 
-        <Text style={styles.mentionFin}>{l.mentionFin}</Text>
-      </ScrollView>
-    </View>
+      <Text style={styles.mentionFin}>{l.mentionFin}</Text>
+    </EcranFormulaire>
   );
 }
 

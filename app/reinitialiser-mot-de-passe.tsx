@@ -27,6 +27,7 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 
@@ -178,46 +179,46 @@ export default function ReinitialiserMotDePasseScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.choisirTitre}</Text>
-        <Text style={styles.sousTitre}>{t.choisirCorps}</Text>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.choisirTitre}</Text>
+      <Text style={styles.sousTitre}>{t.choisirCorps}</Text>
 
-        <Text style={styles.label}>{t.nouveauMotDePasse}</Text>
-        <TextInput
-          style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
-          value={motDePasse}
-          onChangeText={setMotDePasse}
-          placeholder={aideMotDePasse(langue)}
-          placeholderTextColor={COLORS.ardoise}
-          secureTextEntry
-        />
-        <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
-          {erreurMotDePasse ?? aideMotDePasse(langue)}
-        </Text>
+      <Text style={styles.label}>{t.nouveauMotDePasse}</Text>
+      <TextInput
+        style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
+        value={motDePasse}
+        onChangeText={setMotDePasse}
+        placeholder={aideMotDePasse(langue)}
+        placeholderTextColor={COLORS.ardoise}
+        secureTextEntry
+        returnKeyType="done"
+      />
+      <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
+        {erreurMotDePasse ?? aideMotDePasse(langue)}
+      </Text>
 
-        <Text style={styles.label}>{t.confirmerMotDePasse}</Text>
-        <TextInput
-          style={[styles.input, !!erreurConfirmation && styles.inputErreur]}
-          value={confirmation}
-          onChangeText={setConfirmation}
-          placeholder={t.confirmerPlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-          secureTextEntry
-        />
-        {erreurConfirmation ? (
-          <Text style={[styles.aide, styles.aideErreur]}>{erreurConfirmation}</Text>
-        ) : null}
+      <Text style={styles.label}>{t.confirmerMotDePasse}</Text>
+      <TextInput
+        style={[styles.input, !!erreurConfirmation && styles.inputErreur]}
+        value={confirmation}
+        onChangeText={setConfirmation}
+        placeholder={t.confirmerPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+        secureTextEntry
+        returnKeyType="done"
+      />
+      {erreurConfirmation ? (
+        <Text style={[styles.aide, styles.aideErreur]}>{erreurConfirmation}</Text>
+      ) : null}
 
-        <Pressable style={styles.boutonPrincipal} onPress={enregistrerNouveauMotDePasse} disabled={chargement}>
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{t.enregistrer}</Text>
-          )}
-        </Pressable>
-      </View>
-    </View>
+      <Pressable style={styles.boutonPrincipal} onPress={enregistrerNouveauMotDePasse} disabled={chargement}>
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{t.enregistrer}</Text>
+        )}
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
@@ -225,7 +226,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
   // Colonne de formulaire : pleine largeur sur telephone, bornee et centree
   // sur grand ecran, pour ne pas etirer les champs d'un bord a l'autre.
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  contentCentre: { flexGrow: 1, paddingVertical: SPACING.xl, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titre: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   label: { fontFamily: FONTS.bodySemibold, fontSize: 12.5, color: COLORS.vertProfond, marginBottom: 6, marginTop: SPACING.md },

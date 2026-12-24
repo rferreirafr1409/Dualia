@@ -18,6 +18,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import { FondModale } from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import DatePickerField from '../components/DatePickerField';
 import type { TypeAgendaScolaire, AgendaScolaireItem } from '../types';
@@ -188,9 +189,9 @@ export default function AgendaScolaireScreen() {
       </ScrollView>
 
       <Modal visible={modalOuverte} animationType="slide" transparent onRequestClose={() => setModalOuverte(false)}>
-        <View style={styles.modalFond}>
+        <FondModale style={styles.modalFond}>
           <View style={styles.modalCarte}>
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <Text style={styles.modalTitre}>{t.modalTitre}</Text>
 
               <View style={styles.typeRow}>
@@ -245,7 +246,7 @@ export default function AgendaScolaireScreen() {
               </View>
             </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
     </View>
   );

@@ -37,6 +37,7 @@ import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 
@@ -601,49 +602,13 @@ export default function CreerEspaceScreen() {
 
   if (etat === 'reprise') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.repriseTitre}</Text>
-          <Text style={styles.sousTitre}>{t.repriseCorps}</Text>
-          <Text style={styles.aide}>{t.repriseAide}</Text>
-          {emailConnecte ? (
-            <Text style={styles.aide}>{t.compteConnecte(emailConnecte)}</Text>
-          ) : null}
-
-          <Text style={styles.label}>{t.votrePrenom}</Text>
-          <TextInput
-            style={styles.input}
-            value={prenom}
-            onChangeText={setPrenom}
-            placeholder={t.prenomPlaceholder}
-            placeholderTextColor={COLORS.ardoise}
-          />
-
-          <Pressable style={styles.boutonPrincipal} onPress={reprendre} disabled={chargement}>
-            {chargement ? (
-              <ActivityIndicator color={COLORS.blanc} />
-            ) : (
-              <Text style={styles.boutonPrincipalTexte}>{t.creerMonEspace}</Text>
-            )}
-          </Pressable>
-
-          <Pressable onPress={() => router.push('/rejoindre' as any)}>
-            <Text style={styles.lienTexteSecondaire}>{t.lienInvitationRecu}</Text>
-          </Pressable>
-
-          <Pressable onPress={changerDeCompte}>
-            <Text style={styles.lienTexteSecondaire}>{t.autreCompte}</Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.titre}</Text>
-        <Text style={styles.sousTitre}>{t.sousTitre}</Text>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.repriseTitre}</Text>
+        <Text style={styles.sousTitre}>{t.repriseCorps}</Text>
+        <Text style={styles.aide}>{t.repriseAide}</Text>
+        {emailConnecte ? (
+          <Text style={styles.aide}>{t.compteConnecte(emailConnecte)}</Text>
+        ) : null}
 
         <Text style={styles.label}>{t.votrePrenom}</Text>
         <TextInput
@@ -654,71 +619,7 @@ export default function CreerEspaceScreen() {
           placeholderTextColor={COLORS.ardoise}
         />
 
-        <Text style={styles.label}>{t.email}</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={t.emailPlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-
-        <Text style={styles.label}>{t.motDePasse}</Text>
-        <TextInput
-          style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
-          value={motDePasse}
-          onChangeText={setMotDePasse}
-          placeholder={aideMotDePasse(langue)}
-          placeholderTextColor={COLORS.ardoise}
-          secureTextEntry
-        />
-        <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
-          {erreurMotDePasse ?? aideMotDePasse(langue)}
-        </Text>
-
-        {/* DUA-125 : au moment de donner un e-mail et un mot de passe, un
-            parent veut savoir ou vont les informations sur ses enfants, ses
-            messages et ses finances. Trois phrases, avant la case a cocher. */}
-        <View style={styles.encartDonnees}>
-          <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.vert} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.encartDonneesTitre}>{t.donneesTitre}</Text>
-            <Text style={styles.encartDonneesTexte}>
-              {t.donneesTexte}{' '}
-              <Text style={styles.lienConditions} onPress={() => router.push('/confidentialite' as any)}>
-                {t.enSavoirPlus}
-              </Text>
-            </Text>
-          </View>
-        </View>
-
-        {/* Apple et le RGPD attendent une acceptation explicite (DUA-105). */}
-        <Pressable style={styles.ligneConditions} onPress={() => setConditionsAcceptees((v) => !v)}>
-          <Ionicons
-            name={conditionsAcceptees ? 'checkbox' : 'square-outline'}
-            size={22}
-            color={conditionsAcceptees ? COLORS.vert : COLORS.ardoise}
-          />
-          <Text style={styles.texteConditions}>
-            {t.accepteDebut}{' '}
-            <Text style={styles.lienConditions} onPress={() => router.push('/cgu' as any)}>
-              {t.cgu}
-            </Text>
-            {' '}{t.accepteMilieu}{' '}
-            <Text style={styles.lienConditions} onPress={() => router.push('/confidentialite' as any)}>
-              {t.confidentialite}
-            </Text>
-            .
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={[styles.boutonPrincipal, !conditionsAcceptees && styles.boutonInactif]}
-          onPress={creerEspace}
-          disabled={chargement}
-        >
+        <Pressable style={styles.boutonPrincipal} onPress={reprendre} disabled={chargement}>
           {chargement ? (
             <ActivityIndicator color={COLORS.blanc} />
           ) : (
@@ -727,15 +628,112 @@ export default function CreerEspaceScreen() {
         </Pressable>
 
         <Pressable onPress={() => router.push('/rejoindre' as any)}>
-          <Text style={styles.lienTexteSecondaire}>{t.dejaLienInvitation}</Text>
+          <Text style={styles.lienTexteSecondaire}>{t.lienInvitationRecu}</Text>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/connexion' as any)}>
-          <Text style={styles.lienTexteSecondaire}>{t.dejaUnCompte}</Text>
+        <Pressable onPress={changerDeCompte}>
+          <Text style={styles.lienTexteSecondaire}>{t.autreCompte}</Text>
         </Pressable>
+      </EcranFormulaire>
+    );
+  }
 
+  return (
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.titre}</Text>
+      <Text style={styles.sousTitre}>{t.sousTitre}</Text>
+
+      <Text style={styles.label}>{t.votrePrenom}</Text>
+      <TextInput
+        style={styles.input}
+        value={prenom}
+        onChangeText={setPrenom}
+        placeholder={t.prenomPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+      />
+
+      <Text style={styles.label}>{t.email}</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t.emailPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+
+      <Text style={styles.label}>{t.motDePasse}</Text>
+      <TextInput
+        style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
+        value={motDePasse}
+        onChangeText={setMotDePasse}
+        placeholder={aideMotDePasse(langue)}
+        placeholderTextColor={COLORS.ardoise}
+        secureTextEntry
+        returnKeyType="done"
+      />
+      <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
+        {erreurMotDePasse ?? aideMotDePasse(langue)}
+      </Text>
+
+      {/* DUA-125 : au moment de donner un e-mail et un mot de passe, un
+          parent veut savoir ou vont les informations sur ses enfants, ses
+          messages et ses finances. Trois phrases, avant la case a cocher. */}
+      <View style={styles.encartDonnees}>
+        <Ionicons name="shield-checkmark-outline" size={20} color={COLORS.vert} />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.encartDonneesTitre}>{t.donneesTitre}</Text>
+          <Text style={styles.encartDonneesTexte}>
+            {t.donneesTexte}{' '}
+            <Text style={styles.lienConditions} onPress={() => router.push('/confidentialite' as any)}>
+              {t.enSavoirPlus}
+            </Text>
+          </Text>
+        </View>
       </View>
-    </View>
+
+      {/* Apple et le RGPD attendent une acceptation explicite (DUA-105). */}
+      <Pressable style={styles.ligneConditions} onPress={() => setConditionsAcceptees((v) => !v)}>
+        <Ionicons
+          name={conditionsAcceptees ? 'checkbox' : 'square-outline'}
+          size={22}
+          color={conditionsAcceptees ? COLORS.vert : COLORS.ardoise}
+        />
+        <Text style={styles.texteConditions}>
+          {t.accepteDebut}{' '}
+          <Text style={styles.lienConditions} onPress={() => router.push('/cgu' as any)}>
+            {t.cgu}
+          </Text>
+          {' '}{t.accepteMilieu}{' '}
+          <Text style={styles.lienConditions} onPress={() => router.push('/confidentialite' as any)}>
+            {t.confidentialite}
+          </Text>
+          .
+        </Text>
+      </Pressable>
+
+      <Pressable
+        style={[styles.boutonPrincipal, !conditionsAcceptees && styles.boutonInactif]}
+        onPress={creerEspace}
+        disabled={chargement}
+      >
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{t.creerMonEspace}</Text>
+        )}
+      </Pressable>
+
+      <Pressable onPress={() => router.push('/rejoindre' as any)}>
+        <Text style={styles.lienTexteSecondaire}>{t.dejaLienInvitation}</Text>
+      </Pressable>
+
+      <Pressable onPress={() => router.push('/connexion' as any)}>
+        <Text style={styles.lienTexteSecondaire}>{t.dejaUnCompte}</Text>
+      </Pressable>
+
+    </EcranFormulaire>
   );
 }
 
@@ -756,7 +754,7 @@ const styles = StyleSheet.create({
   },
   // Colonne de formulaire : pleine largeur sur telephone, bornee et centree
   // sur grand ecran, pour ne pas etirer les champs d'un bord a l'autre.
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  contentCentre: { flexGrow: 1, paddingVertical: SPACING.xl, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titre: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   label: { fontFamily: FONTS.bodySemibold, fontSize: 12.5, color: COLORS.vertProfond, marginBottom: 6, marginTop: SPACING.md },
