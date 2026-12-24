@@ -38,6 +38,7 @@ import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
+import ChampMotDePasse from '../components/ChampMotDePasse';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 
@@ -485,6 +486,42 @@ export default function CreerEspaceScreen() {
     setRenvoye(true);
   };
 
+  // Retour dans l'application apres avoir confirme dans le navigateur.
+  // L'adresse et le mot de passe sont encore a l'ecran precedent : on ouvre
+  // la session avec, au lieu de tout faire retaper sur l'ecran de connexion.
+  const continuerApresConfirmation = async () => {
+    setChargement(true);
+    fabricationEnCours.current = true;
+    let connecte = false;
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: motDePasse,
+      });
+      if (error) throw error;
+      connecte = true;
+      await useStore.getState().initialiserSession();
+      const situation = useStore.getState().rattachement;
+      // L'espace a pu etre cree entre-temps depuis le navigateur : on y entre,
+      // on n'en fabrique pas un second.
+      if (situation === 'parent') {
+        router.replace('/(tabs)/accueil' as any);
+        return;
+      }
+      if (situation !== 'jamais_rattache') {
+        router.replace('/' as any);
+        return;
+      }
+      await fabriquerEspace(prenom.trim());
+    } catch (err: any) {
+      if (connecte) echouer(err);
+      else alertCompat(t.confirmationTitre, traduireErreurAuth(err?.message, langue));
+    } finally {
+      fabricationEnCours.current = false;
+      setChargement(false);
+    }
+  };
+
   // Sortie de secours : une redirection a pu amener ici sous un compte qui
   // n'est pas celui que la personne voulait. Sans ce bouton, elle n'a aucun
   // moyen d'en changer sans deviner que « Se déconnecter » se trouve à
@@ -513,65 +550,65 @@ export default function CreerEspaceScreen() {
 
   if (etat === 'confirmation') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.confirmationTitre}</Text>
-          <Text style={styles.sousTitre}>{t.confirmationCorps(email.trim())}</Text>
-          {Platform.OS !== 'web' && (
-            <Text style={styles.sousTitre}>{t.confirmationMobile}</Text>
-          )}
-          <Text style={styles.aide}>{t.confirmationAide}</Text>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.confirmationTitre}</Text>
+        <Text style={styles.sousTitre}>{t.confirmationCorps(email.trim())}</Text>
+        {Platform.OS !== 'web' && (
+          <Text style={styles.sousTitre}>{t.confirmationMobile}</Text>
+        )}
+        <Text style={styles.aide}>{t.confirmationAide}</Text>
 
-          {renvoye ? (
-            <Text style={styles.confirmation}>{t.renvoye}</Text>
+        <Pressable style={styles.boutonPrincipal} onPress={continuerApresConfirmation} disabled={chargement}>
+          {chargement ? (
+            <ActivityIndicator color={COLORS.blanc} />
           ) : (
-            <Pressable style={styles.boutonPrincipal} onPress={renvoyerConfirmation} disabled={chargement}>
-              {chargement ? (
-                <ActivityIndicator color={COLORS.blanc} />
-              ) : (
-                <Text style={styles.boutonPrincipalTexte}>{t.renvoyer}</Text>
-              )}
-            </Pressable>
+            <Text style={styles.boutonPrincipalTexte}>{t.adresseConfirmee}</Text>
           )}
+        </Pressable>
 
-          <Pressable onPress={() => setEtat('inscription')}>
-            <Text style={styles.lienTexteSecondaire}>{t.corrigerAdresse}</Text>
+        {renvoye ? (
+          <Text style={styles.confirmation}>{t.renvoye}</Text>
+        ) : (
+          <Pressable onPress={renvoyerConfirmation} disabled={chargement}>
+            <Text style={styles.lienTexteSecondaire}>{t.renvoyer}</Text>
           </Pressable>
+        )}
 
-          {/* La sortie. Elle manquait, et cette page n'en avait aucune
-              autre : qui arrivait ici par erreur ne pouvait que patienter
-              devant un e-mail ou refaire son adresse. */}
-          <Pressable onPress={() => router.replace('/connexion' as any)}>
-            <Text style={styles.lienTexteSecondaire}>{t.dejaUnCompteConnecter}</Text>
-          </Pressable>
-        </View>
-      </View>
+        <Pressable onPress={() => setEtat('inscription')}>
+          <Text style={styles.lienTexteSecondaire}>{t.corrigerAdresse}</Text>
+        </Pressable>
+
+        {/* La sortie. Elle manquait, et cette page n'en avait aucune
+            autre : qui arrivait ici par erreur ne pouvait que patienter
+            devant un e-mail ou refaire son adresse. */}
+        <Pressable onPress={() => router.replace('/connexion' as any)}>
+          <Text style={styles.lienTexteSecondaire}>{t.dejaUnCompteConnecter}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
   if (etat === 'deja_inscrit') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.dejaInscritTitre}</Text>
-          <Text style={styles.sousTitre}>{t.dejaInscritCorps(email.trim())}</Text>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.dejaInscritTitre}</Text>
+        <Text style={styles.sousTitre}>{t.dejaInscritCorps(email.trim())}</Text>
 
-          <Pressable
-            style={styles.boutonPrincipal}
-            onPress={() => router.replace('/connexion' as any)}
-          >
-            <Text style={styles.boutonPrincipalTexte}>{t.meConnecter}</Text>
-          </Pressable>
+        <Pressable
+          style={styles.boutonPrincipal}
+          onPress={() => router.replace('/connexion' as any)}
+        >
+          <Text style={styles.boutonPrincipalTexte}>{t.meConnecter}</Text>
+        </Pressable>
 
-          <Pressable onPress={() => router.replace('/mot-de-passe-oublie' as any)}>
-            <Text style={styles.lienTexteSecondaire}>{t.motDePasseOublie}</Text>
-          </Pressable>
+        <Pressable onPress={() => router.replace('/mot-de-passe-oublie' as any)}>
+          <Text style={styles.lienTexteSecondaire}>{t.motDePasseOublie}</Text>
+        </Pressable>
 
-          <Pressable onPress={() => setEtat('inscription')}>
-            <Text style={styles.lienTexteSecondaire}>{t.autreAdresse}</Text>
-          </Pressable>
-        </View>
-      </View>
+        <Pressable onPress={() => setEtat('inscription')}>
+          <Text style={styles.lienTexteSecondaire}>{t.autreAdresse}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -580,23 +617,21 @@ export default function CreerEspaceScreen() {
   // sur sa propre adresse.
   if (etat === 'deja_installe') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.dejaConnecteTitre}</Text>
-          <Text style={styles.sousTitre}>{t.dejaConnecteCorps}</Text>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.dejaConnecteTitre}</Text>
+        <Text style={styles.sousTitre}>{t.dejaConnecteCorps}</Text>
 
-          <Pressable
-            style={styles.boutonPrincipal}
-            onPress={() => router.replace('/(tabs)/accueil' as any)}
-          >
-            <Text style={styles.boutonPrincipalTexte}>{t.allerMonEspace}</Text>
-          </Pressable>
+        <Pressable
+          style={styles.boutonPrincipal}
+          onPress={() => router.replace('/(tabs)/accueil' as any)}
+        >
+          <Text style={styles.boutonPrincipalTexte}>{t.allerMonEspace}</Text>
+        </Pressable>
 
-          <Pressable onPress={changerDeCompte}>
-            <Text style={styles.lienTexteSecondaire}>{t.autreCompte}</Text>
-          </Pressable>
-        </View>
-      </View>
+        <Pressable onPress={changerDeCompte}>
+          <Text style={styles.lienTexteSecondaire}>{t.autreCompte}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -661,16 +696,19 @@ export default function CreerEspaceScreen() {
         placeholderTextColor={COLORS.ardoise}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
       />
 
       <Text style={styles.label}>{t.motDePasse}</Text>
-      <TextInput
+      <ChampMotDePasse
+        nouveau
         style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
         value={motDePasse}
         onChangeText={setMotDePasse}
         placeholder={aideMotDePasse(langue)}
         placeholderTextColor={COLORS.ardoise}
-        secureTextEntry
         returnKeyType="done"
       />
       <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>

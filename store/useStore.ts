@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { entetesBackend } from '../lib/appelBackend';
 import { proposerAcademie } from '../lib/zoneScolaire';
+import { signalerEchec } from '../lib/echecEnregistrement';
 import { COLORS } from '../constants/theme';
 import { Langue } from '../constants/i18n';
 import { supabase, effacerSessionLocale } from '../constants/supabase';
@@ -903,7 +904,9 @@ interface DualiaStore {
   supprimerEvenement: (id: string) => void;
   ajouterDecision: (d: Decision) => void;
   mettreAJourDecision: (id: string, updates: Partial<Decision>) => void;
-  ajouterMessage: (m: Message) => void;
+  // Rend VRAI si le message est en base. FAUX sinon : il est alors retire du
+  // fil, et l'ecran remet le texte dans le champ.
+  ajouterMessage: (m: Message) => Promise<boolean>;
 
   tiers: Tiers[];
   // Rend le jeton du lien d'invitation, genere par la base : c'est ce lien
@@ -1672,6 +1675,7 @@ export const useStore = create<DualiaStore>()(
                   (e) => !(e === ev || e.id === ev.id)
                 ),
               }));
+              signalerEchec('evenement', get().langue);
               return;
             }
             set((state) => ({
@@ -1726,6 +1730,7 @@ export const useStore = create<DualiaStore>()(
               set((state) => ({
                 evenementsCalendrier: state.evenementsCalendrier.map((e) => (e.id === id ? avant : e)),
               }));
+              signalerEchec('evenement', get().langue);
             }
           });
         return true;
@@ -1743,6 +1748,7 @@ export const useStore = create<DualiaStore>()(
             if (error) {
               console.error('[Dualia] Échec suppression événement calendrier :', error);
               set((state) => ({ evenementsCalendrier: [...state.evenementsCalendrier, avant] }));
+              signalerEchec('evenement', get().langue);
             }
           });
       },
@@ -1790,6 +1796,8 @@ export const useStore = create<DualiaStore>()(
       .then(({ data, error }) => {
         if (error || !data) {
           console.error('[Dualia] Échec synchronisation décision :', error);
+          set((state) => ({ decisions: state.decisions.filter((dec) => dec !== d && dec.id !== d.id) }));
+          signalerEchec('decision', get().langue);
           return;
         }
         set((state) => ({
@@ -1801,6 +1809,7 @@ export const useStore = create<DualiaStore>()(
   },
 
   mettreAJourDecision: (id, updates) => {
+    const avant = get().decisions.find((d) => d.id === id);
     set((state) => ({
       decisions: state.decisions.map((d) =>
         d.id === id ? { ...d, ...updates } : d
@@ -1813,45 +1822,54 @@ export const useStore = create<DualiaStore>()(
       .update(dbUpdates)
       .eq('id', id)
       .then(({ error }) => {
-        if (error) console.error('[Dualia] Échec sync mise à jour décision (distant) :', error);
+        if (error) {
+          console.error('[Dualia] Échec sync mise à jour décision (distant) :', error);
+          // Une decision affichee « acceptee » sur un seul telephone est pire
+          // qu'une reponse a redonner.
+          if (avant) set((state) => ({ decisions: state.decisions.map((d) => (d.id === id ? avant : d)) }));
+          signalerEchec('decision', get().langue);
+        }
       });
   },
 
-  ajouterMessage: (m) => {
+  ajouterMessage: async (m) => {
     set((state) => ({ messages: [...state.messages, m] }));
 
     const { familleId, parents } = get();
     if (!familleId) {
       console.error('[Dualia] Message non synchronisé : aucune famille active.');
-      return;
+      set((state) => ({ messages: state.messages.filter((msg) => msg !== m && msg.id !== m.id) }));
+      signalerEchec('message', get().langue);
+      return false;
     }
     const expediteurUuid = parents[m.expediteurId]?.uuid;
-    supabase
+    const { data, error } = await supabase
       .from('messages')
       .insert(messageVersDB(m, familleId, expediteurUuid))
       .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          console.error('[Dualia] Échec synchronisation message :', error);
-          return;
-        }
-        set((state) => ({
-          messages: state.messages.map((msg) =>
-            msg === m || msg.id === m.id ? { ...msg, id: data.id } : msg
-          ),
-          // DUA-087 : le message vient d'etre analyse sous son id provisoire ;
-          // sans ce report, le nouvel id passait pour un message inconnu et
-          // repartait vers parse-message une seconde fois.
-          messagesAnalyses: state.messagesAnalyses.includes(m.id)
-            ? [...state.messagesAnalyses, data.id]
-            : state.messagesAnalyses,
-          suggestionsMessages: state.suggestionsMessages[m.id]
-            ? { ...state.suggestionsMessages, [data.id]: state.suggestionsMessages[m.id] }
-            : state.suggestionsMessages,
-          idsDefinitifsMessages: { ...state.idsDefinitifsMessages, [m.id]: data.id },
-        }));
-      });
+      .single();
+    if (error || !data) {
+      console.error('[Dualia] Échec synchronisation message :', error);
+      set((state) => ({ messages: state.messages.filter((msg) => msg !== m && msg.id !== m.id) }));
+      signalerEchec('message', get().langue);
+      return false;
+    }
+    set((state) => ({
+      messages: state.messages.map((msg) =>
+        msg === m || msg.id === m.id ? { ...msg, id: data.id } : msg
+      ),
+      // DUA-087 : le message vient d'etre analyse sous son id provisoire ;
+      // sans ce report, le nouvel id passait pour un message inconnu et
+      // repartait vers parse-message une seconde fois.
+      messagesAnalyses: state.messagesAnalyses.includes(m.id)
+        ? [...state.messagesAnalyses, data.id]
+        : state.messagesAnalyses,
+      suggestionsMessages: state.suggestionsMessages[m.id]
+        ? { ...state.suggestionsMessages, [data.id]: state.suggestionsMessages[m.id] }
+        : state.suggestionsMessages,
+      idsDefinitifsMessages: { ...state.idsDefinitifsMessages, [m.id]: data.id },
+    }));
+    return true;
   },
 
   tiers: [],
@@ -2288,22 +2306,23 @@ export const useStore = create<DualiaStore>()(
       return;
     }
     const auteurUuid = parents[entryAvecPhoto.auteurId]?.uuid;
-    supabase
+    const { data, error } = await supabase
       .from('journal_entries')
       .insert(journalVersDB(entryAvecPhoto, familleId, auteurUuid))
       .select()
-      .single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          console.error('[Dualia] Échec synchronisation entrée de journal :', error);
-          return;
-        }
-        set((state) => ({
-          journalEntries: state.journalEntries.map((e) =>
-            e === entryPourAffichage || e.id === entryPourAffichage.id ? { ...e, id: data.id } : e
-          ),
-        }));
-      });
+      .single();
+    if (error || !data) {
+      console.error('[Dualia] Échec synchronisation entrée de journal :', error);
+      set((state) => ({
+        journalEntries: state.journalEntries.filter((e) => e.id !== entryPourAffichage.id),
+      }));
+      throw error ?? new Error('insertion_journal');
+    }
+    set((state) => ({
+      journalEntries: state.journalEntries.map((e) =>
+        e.id === entryPourAffichage.id ? { ...e, id: data.id } : e
+      ),
+    }));
   },
 
   modifierJournal: async (id, updates, photoUri) => {
@@ -2356,7 +2375,10 @@ export const useStore = create<DualiaStore>()(
     if (Object.keys(dbUpdates).length === 0) return;
 
     const { error } = await supabase.from('journal_entries').update(dbUpdates).eq('id', id);
-    if (error) console.error('[Dualia] Échec sync modification entrée journal (distant) :', error);
+    if (error) {
+      console.error('[Dualia] Échec sync modification entrée journal (distant) :', error);
+      throw error;
+    }
   },
 
   supprimerJournal: (id) => {
@@ -2700,7 +2722,13 @@ export const useStore = create<DualiaStore>()(
       .update({ rembourse: true })
       .eq('id', id)
       .then(({ error }) => {
-        if (error) console.error('[Dualia] Échec sync règlement dépense (distant) :', error);
+        if (error) {
+          console.error('[Dualia] Échec sync règlement dépense (distant) :', error);
+          set((state) => ({
+            depenses: state.depenses.map((d) => (d.id === id ? { ...d, rembourse: false } : d)),
+          }));
+          signalerEchec('depense', get().langue);
+        }
       });
   },
 
@@ -2737,7 +2765,8 @@ export const useStore = create<DualiaStore>()(
 
     if (!familleId) {
       console.error("[Dualia] Enfant non synchronisé : aucune famille active.");
-      return;
+      set((state) => ({ enfants: state.enfants.filter((en) => en.id !== e.id) }));
+      throw new Error('enfant_non_enregistre');
     }
     const { data, error } = await supabase
       .from('enfants')
@@ -2746,8 +2775,11 @@ export const useStore = create<DualiaStore>()(
       .single();
 
     if (error || !data) {
+      // L'enfant est retire de la liste : l'afficher ferait croire a un
+      // enregistrement qui n'a pas eu lieu. L'ecran le dit et garde la saisie.
       console.error('[Dualia] Échec synchronisation enfant :', error);
-      return;
+      set((state) => ({ enfants: state.enfants.filter((en) => en.id !== e.id) }));
+      throw new Error('enfant_non_enregistre');
     }
     set((state) => ({
       enfants: state.enfants.map((en) =>
@@ -2799,6 +2831,7 @@ export const useStore = create<DualiaStore>()(
     const updatesAffichage =
       photoUrlAffichage !== undefined ? { ...updatesAvecPhoto, photoUrl: photoUrlAffichage } : updatesAvecPhoto;
 
+    const avant = get().enfants.find((e) => e.id === id);
     set((state) => ({
       enfants: state.enfants.map((e) => (e.id === id ? { ...e, ...updatesAffichage } : e)),
     }));
@@ -2815,7 +2848,11 @@ export const useStore = create<DualiaStore>()(
     if (updatesAvecPhoto.photoUrl !== undefined) dbUpdates.photo_url = updatesAvecPhoto.photoUrl || null;
     if (Object.keys(dbUpdates).length === 0) return;
     const { error } = await supabase.from('enfants').update(dbUpdates).eq('id', id);
-    if (error) console.error('[Dualia] Échec sync mise à jour enfant (distant) :', error);
+    if (error) {
+      console.error('[Dualia] Échec sync mise à jour enfant (distant) :', error);
+      if (avant) set((state) => ({ enfants: state.enfants.map((e) => (e.id === id ? avant : e)) }));
+      throw new Error('enfant_non_enregistre');
+    }
   },
 
   // Rend VRAI si la base a bien supprime. FAUX si le serveur a refuse : dans
@@ -2861,6 +2898,14 @@ export const useStore = create<DualiaStore>()(
       .then(({ data, error }) => {
         if (error || !data) {
           console.error("[Dualia] Échec synchronisation contact d'urgence :", error);
+          set((state) => ({
+            enfants: state.enfants.map((e) =>
+              e.id === c.enfantId
+                ? { ...e, contactsUrgence: e.contactsUrgence.filter((ct) => ct !== c && ct.id !== c.id) }
+                : e
+            ),
+          }));
+          signalerEchec('contact', get().langue);
           return;
         }
         set((state) => ({

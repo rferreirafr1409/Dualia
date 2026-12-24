@@ -79,7 +79,7 @@ export default function PartagerMomentScreen() {
 
   return (
     <SafeAreaView style={styles.conteneur} edges={['bottom']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={styles.header}>
           <Pressable onPress={() => retour(router, '/(tabs)/fil-de-vie')} hitSlop={8}>
             <Ionicons name="close" size={22} color={COLORS.ardoise} />
@@ -90,7 +90,7 @@ export default function PartagerMomentScreen() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" showsVerticalScrollIndicator={false}>
           {photoUri ? (
             <View style={styles.photoWrap}>
                                         <Image

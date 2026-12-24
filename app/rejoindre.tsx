@@ -12,7 +12,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
+  View, Text, Pressable, StyleSheet, ActivityIndicator, Alert, Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../constants/supabase';
@@ -20,7 +20,8 @@ import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
 import EcranFormulaire from '../components/EcranFormulaire';
-import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
+import ChampMotDePasse from '../components/ChampMotDePasse';
+import { aideMotDePasse, estErreurReseau, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 import {
   lireInvitationEnAttente,
@@ -28,6 +29,8 @@ import {
   oublierInvitationEnAttente,
 } from '../lib/invitationEnAttente';
 import ChampTexte from '../components/ChampTexte';
+import { lireLienInvitation } from '../lib/lienInvitation';
+import { retour } from '../lib/navigation';
 
 function alertCompat(titre: string, message?: string) {
   if (Platform.OS === 'web') {
@@ -43,7 +46,11 @@ export default function RejoindreScreen() {
   const langue = useStore((s) => s.langue);
   const t = TRADUCTIONS[langue].rejoindre;
 
-  const [verification, setVerification] = useState<'en_cours' | 'valide' | 'invalide'>('en_cours');
+  const [verification, setVerification] = useState<
+    'en_cours' | 'valide' | 'invalide' | 'sans_lien' | 'hors_ligne'
+  >('en_cours');
+  const [lienColle, setLienColle] = useState('');
+  const [essai, setEssai] = useState(0);
   const [nomInvitant, setNomInvitant] = useState('');
 
   const [prenom, setPrenom] = useState('');
@@ -86,29 +93,44 @@ export default function RejoindreScreen() {
         if (memo.prenom) setPrenom((p) => p || memo.prenom!);
         if (memo.email) setEmail((e) => e || memo.email!);
       }
-      memoriserInvitationEnAttente({ token });
     });
     return () => { vivant = false; };
   }, [token]);
 
   useEffect(() => {
+    // Sans jeton, on demande le lien : dans l'application installee, un lien
+    // recu par message s'ouvre dans le navigateur et n'arrive jamais ici.
     if (!token) {
-      setVerification('invalide');
+      setVerification('sans_lien');
       return;
     }
+    let vivant = true;
+    setVerification('en_cours');
     // La fonction ne rend plus que le prenom de l'invitant et un booleen.
     // Elle ne dit ni le code, ni l'identifiant de famille, ni la date
     // d'expiration : tout cela serait lisible par quiconque tient le lien.
     supabase.rpc('get_invitation_info', { p_token: token }).then(({ data, error }) => {
+      if (!vivant) return;
+      if (error && estErreurReseau(error.message)) {
+        setVerification('hors_ligne');
+        return;
+      }
       const info = data?.[0];
       if (error || !info || info.valide !== true) {
+        // Un lien perime ne doit pas rester en memoire : chaque ouverture de
+        // l'application y ramenait un compte sans famille.
+        lireInvitationEnAttente().then((memo) => {
+          if (memo?.token === token) oublierInvitationEnAttente();
+        });
         setVerification('invalide');
         return;
       }
+      memoriserInvitationEnAttente({ token });
       setNomInvitant(info.prenom_invitant ?? '');
       setVerification('valide');
     });
-  }, [token]);
+    return () => { vivant = false; };
+  }, [token, essai]);
 
   // Ce que le serveur peut repondre a une demande, en francais.
   // Tant que la demande est en attente, on redemande l'etat au serveur. Dix
@@ -140,8 +162,10 @@ export default function RejoindreScreen() {
     if (!enAttente) return;
     let vivant = true;
     const demander = async () => {
-      const { data } = await supabase.rpc('etat_de_ma_demande');
-      if (!vivant) return;
+      const { data, error } = await supabase.rpc('etat_de_ma_demande');
+      // Une coupure reseau n'est pas une demande disparue : on redemandera
+      // dans dix secondes.
+      if (!vivant || error) return;
       if (data === 'acceptee') {
         // Le rattachement vient d'avoir lieu cote serveur : on recharge tout
         // plutot que de deviner l'etat.
@@ -309,19 +333,35 @@ export default function RejoindreScreen() {
     }
   };
 
+  const ouvrirLienColle = () => {
+    const lien = lireLienInvitation(lienColle);
+    if (!lien) {
+      alertCompat(t.lienInvalideTitre, t.collerIllisible);
+      return;
+    }
+    setEssai((n) => n + 1);
+    router.replace(`/${lien.ecran}?token=${lien.token}` as any);
+  };
+
+  const changerDeCompte = async () => {
+    await useStore.getState().seDeconnecter();
+    router.replace('/connexion' as any);
+  };
+
   // Le nom de l'invitant vient du jeton : arrivé sans jeton, on ne l'a pas.
   // La phrase doit donc tenir dans les deux cas.
   const salleDAttente = () => (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.demandeEnvoyeeTitre}</Text>
-        <Text style={styles.sousTitre}>
-          {nomInvitant ? t.doitValider(nomInvitant) : t.autreParentDoitValider}{' '}
-          {t.attenteSuite}
-        </Text>
-        <ActivityIndicator size="small" color={COLORS.vert} style={{ marginTop: SPACING.lg }} />
-      </View>
-    </View>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.demandeEnvoyeeTitre}</Text>
+      <Text style={styles.sousTitre}>
+        {nomInvitant ? t.doitValider(nomInvitant) : t.autreParentDoitValider}{' '}
+        {t.attenteSuite}
+      </Text>
+      <ActivityIndicator size="small" color={COLORS.vert} style={{ marginTop: SPACING.lg }} />
+      <Pressable onPress={changerDeCompte}>
+        <Text style={styles.lienTexteSecondaire}>{t.autreCompte}</Text>
+      </Pressable>
+    </EcranFormulaire>
   );
 
   // Une demande en cours passe AVANT tout : elle vaut pour elle-meme, jeton
@@ -339,14 +379,65 @@ export default function RejoindreScreen() {
     );
   }
 
+  if (verification === 'sans_lien') {
+    return (
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.collerTitre}</Text>
+        <Text style={styles.sousTitre}>{t.collerCorps}</Text>
+
+        <Text style={styles.label}>{t.collerLabel}</Text>
+        <ChampTexte
+          style={styles.input}
+          value={lienColle}
+          onChangeText={setLienColle}
+          placeholder="https://app.dualia.app/rejoindre?token=…"
+          placeholderTextColor={COLORS.ardoise}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="go"
+          onSubmitEditing={ouvrirLienColle}
+        />
+
+        <Pressable style={styles.boutonPrincipal} onPress={ouvrirLienColle}>
+          <Text style={styles.boutonPrincipalTexte}>{t.collerContinuer}</Text>
+        </Pressable>
+        <Pressable onPress={() => retour(router, '/connexion')}>
+          <Text style={styles.lienTexteSecondaire}>{t.retour}</Text>
+        </Pressable>
+      </EcranFormulaire>
+    );
+  }
+
+  if (verification === 'hors_ligne') {
+    return (
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.reseauTitre}</Text>
+        <Text style={styles.sousTitre}>{traduireErreurAuth('network request failed', langue)}</Text>
+        <Pressable style={styles.boutonPrincipal} onPress={() => setEssai((n) => n + 1)}>
+          <Text style={styles.boutonPrincipalTexte}>{t.reessayer}</Text>
+        </Pressable>
+        <Pressable onPress={() => retour(router, '/connexion')}>
+          <Text style={styles.lienTexteSecondaire}>{t.retour}</Text>
+        </Pressable>
+      </EcranFormulaire>
+    );
+  }
+
   if (verification === 'invalide') {
     return (
-      <View style={styles.screen}>
-        <View style={styles.contentCentre}>
-          <Text style={styles.titre}>{t.lienInvalideTitre}</Text>
-          <Text style={styles.sousTitre}>{t.lienInvalideCorps}</Text>
-        </View>
-      </View>
+      <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+        <Text style={styles.titre}>{t.lienInvalideTitre}</Text>
+        <Text style={styles.sousTitre}>{t.lienInvalideCorps}</Text>
+        <Pressable
+          style={styles.boutonPrincipal}
+          onPress={() => { setLienColle(''); setVerification('sans_lien'); }}
+        >
+          <Text style={styles.boutonPrincipalTexte}>{t.autreLien}</Text>
+        </Pressable>
+        <Pressable onPress={() => retour(router, '/connexion')}>
+          <Text style={styles.lienTexteSecondaire}>{t.retour}</Text>
+        </Pressable>
+      </EcranFormulaire>
     );
   }
 
@@ -377,6 +468,9 @@ export default function RejoindreScreen() {
         placeholderTextColor={COLORS.ardoise}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoCorrect={false}
+        autoComplete="email"
+        textContentType="emailAddress"
       />
 
       <Text style={styles.label}>{t.code}</Text>
@@ -389,6 +483,8 @@ export default function RejoindreScreen() {
         placeholderTextColor={COLORS.ardoise}
         keyboardType="number-pad"
         maxLength={7}
+        autoComplete="off"
+        textContentType="none"
       />
 
       {sessionCorrespond ? (
@@ -396,13 +492,13 @@ export default function RejoindreScreen() {
       ) : (
         <>
           <Text style={styles.label}>{t.motDePasse}</Text>
-          <ChampTexte
+          <ChampMotDePasse
+            nouveau
             style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
             value={motDePasse}
             onChangeText={setMotDePasse}
             placeholder={aideMotDePasse(langue)}
             placeholderTextColor={COLORS.ardoise}
-            secureTextEntry
             returnKeyType="done"
           />
           <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
@@ -451,4 +547,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xl,
   },
   boutonPrincipalTexte: { fontFamily: FONTS.bodySemibold, fontSize: 15, color: COLORS.blanc },
+  lienTexteSecondaire: {
+    fontFamily: FONTS.bodySemibold, fontSize: 13, color: COLORS.vert, textAlign: 'center', marginTop: SPACING.lg,
+  },
 });

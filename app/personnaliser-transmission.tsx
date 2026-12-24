@@ -6,13 +6,14 @@
 // transmission_items_config (une ligne par item non-standard ou personnalisé).
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, TextInput, Switch } from 'react-native';
+import { View, Text, Pressable, StyleSheet, TextInput, Switch } from 'react-native';
 import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { TRADUCTIONS } from '../constants/i18n';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { ITEMS_TRANSMISSION_DEFAUT } from '../constants/transmissionCatalog';
 import { retour } from '../lib/navigation';
 
@@ -97,7 +98,7 @@ export default function PersonnaliserTransmissionScreen() {
         <View style={{ width: 32 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
+      <EcranFormulaire contentContainerStyle={styles.content}>
         <Text style={styles.sectionLabel}>{t.sectionParDefaut}</Text>
         {ITEMS_TRANSMISSION_DEFAUT.map((item) => {
           const c = configParCle.get(item.id);
@@ -141,7 +142,7 @@ export default function PersonnaliserTransmissionScreen() {
             <Ionicons name="add" size={18} color={COLORS.blanc} />
           </Pressable>
         </View>
-      </ScrollView>
+      </EcranFormulaire>
     </View>
   );
 }

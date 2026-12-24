@@ -8,6 +8,7 @@ import { alerter } from '../../lib/dialogue';
 import { jourLocal, aujourdHuiLocal, depuisJourLocal } from '../../lib/dates';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
 import { FondModale } from '../../components/EcranFormulaire';
+import { signalerEchec } from '../../lib/echecEnregistrement';
 import { LockIcon, HeartIcon } from '../../components/icons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DatePickerField from '../../components/DatePickerField';
@@ -177,6 +178,9 @@ export default function JournalScreen() {
         );
       }
       setModalVisible(false);
+    } catch {
+      // Deja journalise par le store. La fenetre reste ouverte avec la saisie.
+      signalerEchec('souvenir', langue);
     } finally {
       setEnvoi(false);
     }

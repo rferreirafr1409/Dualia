@@ -13,6 +13,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { URL_APPLICATION } from '../constants/environnement';
 import { confirmer } from '../lib/dialogue';
 
@@ -253,72 +254,70 @@ export default function CreerEspaceLienScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>
-          {espaceComplet || depuisFamille ? l.titreInviter : l.titreCree}
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>
+        {espaceComplet || depuisFamille ? l.titreInviter : l.titreCree}
+      </Text>
+      {!espaceComplet ? (
+        <Text style={styles.sousTitre}>
+          {l.sousTitre}{depuisFamille ? '' : l.plusTard}
         </Text>
-        {!espaceComplet ? (
-          <Text style={styles.sousTitre}>
-            {l.sousTitre}{depuisFamille ? '' : l.plusTard}
-          </Text>
-        ) : null}
+      ) : null}
 
-        {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
+      {erreur ? <Text style={styles.erreur}>{erreur}</Text> : null}
 
-        {espaceComplet ? (
-          <View style={styles.codeBox}>
-            <Text style={styles.codeAide}>{l.espaceComplet}</Text>
-          </View>
-        ) : null}
+      {espaceComplet ? (
+        <View style={styles.codeBox}>
+          <Text style={styles.codeAide}>{l.espaceComplet}</Text>
+        </View>
+      ) : null}
 
-        {lienInvitation && !espaceComplet ? (
-          <View style={styles.lienBox}>
-            <Text style={styles.lienTexte} selectable>{lienInvitation}</Text>
-          </View>
-        ) : null}
+      {lienInvitation && !espaceComplet ? (
+        <View style={styles.lienBox}>
+          <Text style={styles.lienTexte} selectable>{lienInvitation}</Text>
+        </View>
+      ) : null}
 
-        {code && !espaceComplet ? (
-          <View style={styles.codeBox}>
-            <Text style={styles.codeLabel}>{l.codeLabel}</Text>
-            <Text style={styles.codeValeur} selectable>{code}</Text>
-            <Text style={styles.codeAide}>{l.codeAide}</Text>
-          </View>
-        ) : null}
+      {code && !espaceComplet ? (
+        <View style={styles.codeBox}>
+          <Text style={styles.codeLabel}>{l.codeLabel}</Text>
+          <Text style={styles.codeValeur} selectable>{code}</Text>
+          <Text style={styles.codeAide}>{l.codeAide}</Text>
+        </View>
+      ) : null}
 
-        {lienInvitation && !espaceComplet ? (
-          <Pressable style={styles.boutonPrincipal} onPress={partagerLien}>
-            <Text style={styles.boutonPrincipalTexte}>{l.partager}</Text>
-          </Pressable>
-        ) : null}
-
-        {!espaceComplet ? (
-          <Pressable style={styles.boutonSecondaire} onPress={regenererAvecConfirmation}>
-            <Text style={styles.boutonSecondaireTexte}>{l.regenerer}</Text>
-          </Pressable>
-        ) : null}
-
-        {/* Venu de Famille, on y retourne : « Continuer vers Dualia » vers
-            l'accueil n'a de sens qu'a la fin de l'inscription. */}
-        <Pressable
-          style={styles.boutonSecondaire}
-          onPress={() =>
-            router.replace((depuisFamille ? '/(tabs)/famille' : '/(tabs)/accueil') as any)
-          }
-        >
-          <Text style={styles.boutonSecondaireTexte}>
-            {espaceComplet || depuisFamille ? l.retour : l.continuer}
-          </Text>
+      {lienInvitation && !espaceComplet ? (
+        <Pressable style={styles.boutonPrincipal} onPress={partagerLien}>
+          <Text style={styles.boutonPrincipalTexte}>{l.partager}</Text>
         </Pressable>
-      </View>
-    </View>
+      ) : null}
+
+      {!espaceComplet ? (
+        <Pressable style={styles.boutonSecondaire} onPress={regenererAvecConfirmation}>
+          <Text style={styles.boutonSecondaireTexte}>{l.regenerer}</Text>
+        </Pressable>
+      ) : null}
+
+      {/* Venu de Famille, on y retourne : « Continuer vers Dualia » vers
+          l'accueil n'a de sens qu'a la fin de l'inscription. */}
+      <Pressable
+        style={styles.boutonSecondaire}
+        onPress={() =>
+          router.replace((depuisFamille ? '/(tabs)/famille' : '/(tabs)/accueil') as any)
+        }
+      >
+        <Text style={styles.boutonSecondaireTexte}>
+          {espaceComplet || depuisFamille ? l.retour : l.continuer}
+        </Text>
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
   centreEcran: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.ivoire },
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl },
+  contentCentre: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, paddingVertical: SPACING.xl },
   titre: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   boutonPrincipal: {
