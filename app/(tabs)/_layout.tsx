@@ -65,93 +65,93 @@ const SIDEBAR_ITEMS: { route: string; iconOn: IoniconName; iconOff: IoniconName 
   { route: 'famille', iconOn: 'people', iconOff: 'people-outline' },
 ];
 
+// Couleurs de la barre du bas (DUA-175). Textes et icones doivent garder un
+// contraste d'au moins 4,5 sur le fond : l'ancienne barre etait a 1,5.
+const BARRE = {
+  fond: COLORS.blanc,
+  filet: '#DDE3DF',
+  actif: COLORS.vert,
+  inactif: '#4E635D',
+  pastille: '#DDEBE3',
+  ajoutFond: COLORS.vert,
+  ajoutIcone: COLORS.blanc,
+};
+
+function OngletBarre({ nom, actif, icone, onPress }: {
+  nom: string;
+  actif: boolean;
+  icone: BottomTabBarProps['descriptors'][string]['options']['tabBarIcon'];
+  onPress: () => void;
+}) {
+  const langue = useStore((state) => state.langue);
+  const label = TAB_LABELS[nom]?.[langue] ?? nom;
+  const color = actif ? BARRE.actif : BARRE.inactif;
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: actif }}
+      accessibilityLabel={label}
+      style={styles.onglet}
+    >
+      <View style={[styles.ongletPastille, actif && { backgroundColor: BARRE.pastille }]}>
+        {icone?.({ focused: actif, color, size: 22 })}
+      </View>
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.2}
+        style={[styles.ongletLabel, { color }, actif && styles.ongletLabelActif]}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 function ScrollableTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const langue = useStore((state) => state.langue);
   const [ajoutVisible, setAjoutVisible] = useState(false);
 
-  const routesVisibles = ONGLETS_VISIBLES
+  const onglets = ONGLETS_VISIBLES
     .map((nom) => state.routes.find((r) => r.name === nom))
-    .filter((r): r is (typeof state.routes)[number] => !!r);
+    .filter((r): r is (typeof state.routes)[number] => !!r)
+    .map((route) => {
+      const actif = state.routes[state.index]?.name === route.name;
+      return (
+        <OngletBarre
+          key={route.key}
+          nom={route.name}
+          actif={actif}
+          icone={descriptors[route.key].options.tabBarIcon}
+          onPress={() => {
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!actif && !event.defaultPrevented) navigation.navigate(route.name);
+          }}
+        />
+      );
+    });
 
   return (
-    <View
-      style={{
-        backgroundColor: COLORS.vert,
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(255,255,255,0.07)',
-        paddingBottom: insets.bottom,
-      }}
-    >
-      <View style={{ flexDirection: 'row', height: 60, alignItems: 'center' }}>
-        {routesVisibles.slice(0, 2).map((route) => {
-          const { options } = descriptors[route.key];
-          const isFocused = state.routes[state.index]?.name === route.name;
-          const color = isFocused ? COLORS.or : COLORS.ardoise;
-          const label = TAB_LABELS[route.name]?.[langue] ?? route.name;
-
-          const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-          };
-
-          return (
-            <TouchableOpacity
-              key={route.key}
-              onPress={onPress}
-              activeOpacity={0.7}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 10, height: 60 }}
-            >
-              {options.tabBarIcon?.({ focused: isFocused, color, size: 22 })}
-              <Text style={{ fontSize: TYPOGRAPHY.xs, color, fontWeight: TYPOGRAPHY.medium, marginTop: 2, textAlign: 'center' }}>
-                {String(label)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+    <View style={[styles.barre, { paddingBottom: insets.bottom }]}>
+      <View style={styles.barreRangee}>
+        {onglets.slice(0, 2)}
 
         <TouchableOpacity
           onPress={() => setAjoutVisible(true)}
           activeOpacity={0.85}
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+          accessibilityRole="button"
+          accessibilityLabel={TRADUCTIONS[langue].echanges.quickAjout}
+          style={styles.onglet}
         >
-          <View
-            style={{
-              width: 44, height: 44, borderRadius: 22,
-              backgroundColor: COLORS.vertProfond,
-              alignItems: 'center', justifyContent: 'center',
-              borderWidth: 2, borderColor: COLORS.or,
-            }}
-          >
-            <Ionicons name="add" size={24} color={COLORS.or} />
+          <View style={styles.boutonAjout}>
+            <Ionicons name="add" size={26} color={BARRE.ajoutIcone} />
           </View>
         </TouchableOpacity>
 
-        {routesVisibles.slice(2).map((route) => {
-          const { options } = descriptors[route.key];
-          const isFocused = state.routes[state.index]?.name === route.name;
-          const color = isFocused ? COLORS.or : COLORS.ardoise;
-          const label = TAB_LABELS[route.name]?.[langue] ?? route.name;
-
-          const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-          };
-
-          return (
-            <TouchableOpacity
-              key={route.key}
-              onPress={onPress}
-              activeOpacity={0.7}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 6, paddingBottom: 10, height: 60 }}
-            >
-              {options.tabBarIcon?.({ focused: isFocused, color, size: 22 })}
-              <Text style={{ fontSize: TYPOGRAPHY.xs, color, fontWeight: TYPOGRAPHY.medium, marginTop: 2, textAlign: 'center' }}>
-                {String(label)}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+        {onglets.slice(2)}
       </View>
 
       <AjoutRapideModal visible={ajoutVisible} onClose={() => setAjoutVisible(false)} />
@@ -362,6 +362,35 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
+  barre: {
+    backgroundColor: BARRE.fond,
+    borderTopWidth: 1,
+    borderTopColor: BARRE.filet,
+    shadowColor: COLORS.vertProfond,
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  barreRangee: { flexDirection: 'row', height: 64, alignItems: 'center' },
+  onglet: { flex: 1, height: 64, alignItems: 'center', justifyContent: 'center' },
+  ongletPastille: {
+    width: 52, height: 30, borderRadius: 15,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  ongletLabel: {
+    fontFamily: FONTS.bodyMedium,
+    fontSize: 12,
+    marginTop: 3,
+    textAlign: 'center',
+  },
+  ongletLabelActif: { fontFamily: FONTS.bodySemibold },
+  boutonAjout: {
+    width: 48, height: 48, borderRadius: 24,
+    backgroundColor: BARRE.ajoutFond,
+    alignItems: 'center', justifyContent: 'center',
+  },
+
   sidebar: {
     width: SIDEBAR_WIDTH,
     backgroundColor: COLORS.vertProfond,
