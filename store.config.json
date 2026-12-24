@@ -1,0 +1,55 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "pt-PT": {
+        "title": "Dualia",
+        "subtitle": "Duas casas. Um filho.",
+        "releaseNotes": "• Criação de conta: o teclado já não tapa o botão para continuar.\n• O Dualia abre agora no idioma do seu iPhone: português, francês, inglês ou espanhol.",
+        "privacyPolicyUrl": "https://www.dualia.app/pt/confidentialite.html",
+        "screenshots": {
+          "APP_IPHONE_61": [
+            "captures-app-store/portugais/01-accueil.png",
+            "captures-app-store/portugais/02-agenda.png",
+            "captures-app-store/portugais/03-finances.png",
+            "captures-app-store/portugais/04-fiche-enfant.png",
+            "captures-app-store/portugais/05-messagerie.png",
+            "captures-app-store/portugais/06-decisions.png"
+          ]
+        }
+      },
+      "es-ES": {
+        "title": "Dualia",
+        "subtitle": "Dos casas. Un hijo.",
+        "releaseNotes": "• Creación de cuenta: el teclado ya no tapa el botón para continuar.\n• Dualia se abre ahora en el idioma de tu iPhone: español, francés, inglés o portugués.",
+        "privacyPolicyUrl": "https://www.dualia.app/es/confidentialite.html",
+        "screenshots": {
+          "APP_IPHONE_61": [
+            "captures-app-store/espagnol/01-accueil.png",
+            "captures-app-store/espagnol/02-agenda.png",
+            "captures-app-store/espagnol/03-finances.png",
+            "captures-app-store/espagnol/04-fiche-enfant.png",
+            "captures-app-store/espagnol/05-messagerie.png",
+            "captures-app-store/espagnol/06-decisions.png"
+          ]
+        }
+      },
+      "en-GB": {
+        "title": "Dualia",
+        "subtitle": "Two homes. One child.",
+        "releaseNotes": "• Creating an account: the keyboard no longer hides the button to continue.\n• Dualia now opens in your iPhone's language: English, French, Spanish or Portuguese.",
+        "privacyPolicyUrl": "https://www.dualia.app/en/confidentialite.html",
+        "screenshots": {
+          "APP_IPHONE_61": [
+            "captures-app-store/anglais/01-accueil.png",
+            "captures-app-store/anglais/02-agenda.png",
+            "captures-app-store/anglais/03-finances.png",
+            "captures-app-store/anglais/04-fiche-enfant.png",
+            "captures-app-store/anglais/05-messagerie.png",
+            "captures-app-store/anglais/06-decisions.png"
+          ]
+        }
+      }
+    }
+  }
+}
