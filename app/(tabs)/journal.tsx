@@ -7,6 +7,7 @@ import { useStore } from '../../store/useStore';
 import { alerter } from '../../lib/dialogue';
 import { jourLocal, aujourdHuiLocal, depuisJourLocal } from '../../lib/dates';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
+import { FondModale } from '../../components/EcranFormulaire';
 import { LockIcon, HeartIcon } from '../../components/icons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DatePickerField from '../../components/DatePickerField';
@@ -383,7 +384,7 @@ export default function JournalScreen() {
       </ScrollView>
 
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               <Text style={styles.modalTitle}>{editId ? t.modifierTitre : t.modalTitre}</Text>
@@ -474,33 +475,35 @@ export default function JournalScreen() {
               </View>
             </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
 
       <Modal visible={!!recitModalId} animationType="fade" transparent onRequestClose={() => setRecitModalId(null)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t.recitModalTitre}</Text>
-            <Text style={styles.recitHint}>{t.recitHint}</Text>
-            <ChampTexte
-              value={recitTexte}
-              onChangeText={setRecitTexte}
-              placeholder={t.recitPlaceholder}
-              placeholderTextColor={COLORS.ardoise}
-              style={[styles.input, styles.inputMultiline]}
-              multiline
-              numberOfLines={4}
-            />
-            <View style={styles.modalActions}>
-              <Pressable style={[styles.modalBtn, styles.modalBtnCancel]} onPress={() => setRecitModalId(null)}>
-                <Text style={styles.modalBtnCancelText}>{t.annuler}</Text>
-              </Pressable>
-              <Pressable style={[styles.modalBtn, styles.modalBtnSubmit]} onPress={submitRecit}>
-                <Text style={styles.modalBtnSubmitText}>{t.ajouter}</Text>
-              </Pressable>
-            </View>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+              <Text style={styles.modalTitle}>{t.recitModalTitre}</Text>
+              <Text style={styles.recitHint}>{t.recitHint}</Text>
+              <ChampTexte
+                value={recitTexte}
+                onChangeText={setRecitTexte}
+                placeholder={t.recitPlaceholder}
+                placeholderTextColor={COLORS.ardoise}
+                style={[styles.input, styles.inputMultiline]}
+                multiline
+                numberOfLines={4}
+              />
+              <View style={styles.modalActions}>
+                <Pressable style={[styles.modalBtn, styles.modalBtnCancel]} onPress={() => setRecitModalId(null)}>
+                  <Text style={styles.modalBtnCancelText}>{t.annuler}</Text>
+                </Pressable>
+                <Pressable style={[styles.modalBtn, styles.modalBtnSubmit]} onPress={submitRecit}>
+                  <Text style={styles.modalBtnSubmitText}>{t.ajouter}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
 
       <Modal visible={!!confirmDeleteId} animationType="fade" transparent onRequestClose={() => setConfirmDeleteId(null)}>

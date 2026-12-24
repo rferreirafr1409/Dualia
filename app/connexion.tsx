@@ -26,6 +26,7 @@ import { cheminInvitationEnAttente } from '../lib/invitationEnAttente';
 import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import { consommerMotifInactivite } from '../lib/inactivite';
 
@@ -99,64 +100,62 @@ export default function ConnexionScreen() {
   };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.titre}</Text>
-        <Text style={styles.sousTitre}>{t.sousTitre}</Text>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.titre}</Text>
+      <Text style={styles.sousTitre}>{t.sousTitre}</Text>
 
-        {deconnexionInactivite ? (
-          <Text style={styles.motifDeconnexion}>
-            {TRADUCTIONS[langue].inactivite.expiree}
-          </Text>
-        ) : null}
+      {deconnexionInactivite ? (
+        <Text style={styles.motifDeconnexion}>
+          {TRADUCTIONS[langue].inactivite.expiree}
+        </Text>
+      ) : null}
 
-        <Text style={styles.label}>{t.email}</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={t.emailPlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          returnKeyType="next"
-        />
+      <Text style={styles.label}>{t.email}</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t.emailPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        returnKeyType="next"
+      />
 
-        <Text style={styles.label}>{t.motDePasse}</Text>
-        <TextInput
-          style={styles.input}
-          value={motDePasse}
-          onChangeText={setMotDePasse}
-          placeholder={t.motDePassePlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-          secureTextEntry
-          returnKeyType="go"
-          onSubmitEditing={seConnecter}
-        />
+      <Text style={styles.label}>{t.motDePasse}</Text>
+      <TextInput
+        style={styles.input}
+        value={motDePasse}
+        onChangeText={setMotDePasse}
+        placeholder={t.motDePassePlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+        secureTextEntry
+        returnKeyType="go"
+        onSubmitEditing={seConnecter}
+      />
 
-        <Pressable onPress={() => router.push('/mot-de-passe-oublie' as any)}>
-          <Text style={styles.lienMotDePasseOublie}>{t.motDePasseOublie}</Text>
-        </Pressable>
+      <Pressable onPress={() => router.push('/mot-de-passe-oublie' as any)}>
+        <Text style={styles.lienMotDePasseOublie}>{t.motDePasseOublie}</Text>
+      </Pressable>
 
-        <Pressable style={styles.boutonPrincipal} onPress={seConnecter} disabled={chargement}>
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{t.bouton}</Text>
-          )}
-        </Pressable>
+      <Pressable style={styles.boutonPrincipal} onPress={seConnecter} disabled={chargement}>
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{t.bouton}</Text>
+        )}
+      </Pressable>
 
-        <Pressable onPress={() => router.push('/creer-espace' as any)}>
-          <Text style={styles.lienTexteSecondaire}>{t.pasDeCompte}</Text>
-        </Pressable>
+      <Pressable onPress={() => router.push('/creer-espace' as any)}>
+        <Text style={styles.lienTexteSecondaire}>{t.pasDeCompte}</Text>
+      </Pressable>
 
-        {/* La politique de confidentialité existait sans qu'aucun écran n'y
-            mène. Apple exige qu'elle soit lisible dans l'app (DUA-098). */}
-        <Pressable onPress={() => router.push('/confidentialite' as any)}>
-          <Text style={styles.lienDiscret}>{t.confidentialite}</Text>
-        </Pressable>
-      </View>
-    </View>
+      {/* La politique de confidentialité existait sans qu'aucun écran n'y
+          mène. Apple exige qu'elle soit lisible dans l'app (DUA-098). */}
+      <Pressable onPress={() => router.push('/confidentialite' as any)}>
+        <Text style={styles.lienDiscret}>{t.confidentialite}</Text>
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
@@ -164,7 +163,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
   // Colonne de formulaire : pleine largeur sur telephone, bornee et centree
   // sur grand ecran, pour ne pas etirer les champs d'un bord a l'autre.
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  contentCentre: { flexGrow: 1, paddingVertical: SPACING.xl, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titre: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   motifDeconnexion: {

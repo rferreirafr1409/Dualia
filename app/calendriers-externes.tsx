@@ -311,7 +311,7 @@ export default function CalendriersExternesScreen() {
         <View style={{ width: 32 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.contenu} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.contenu} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={styles.sousTitre}>{l.sousTitre}</Text>
 
         {erreur ? <Text style={styles.erreurTexte}>{erreur}</Text> : null}

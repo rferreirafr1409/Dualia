@@ -21,6 +21,7 @@ import { alerter } from '../lib/dialogue';
 import { formatJourLocal } from '../lib/dates';
 import { TRADUCTIONS } from '../constants/i18n';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import { FondModale } from '../components/EcranFormulaire';
 import { retour } from '../lib/navigation';
 import ChampTexte from '../components/ChampTexte';
 
@@ -236,66 +237,68 @@ export default function EcheancesScreen() {
 
       {/* Modal nouvelle démarche */}
       <Modal visible={modalDemarcheOuvert} transparent animationType="slide" onRequestClose={() => setModalDemarcheOuvert(false)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCarte}>
-            <Text style={styles.modalTitre}>{t.modalTitreDemarche}</Text>
-            <ChampTexte style={styles.input} placeholder={t.champTitre} placeholderTextColor={COLORS.ardoise} value={titre} onChangeText={setTitre} />
-            <ChampTexte
-              style={[styles.input, { height: 70 }]}
-              placeholder={t.champDetails}
-              placeholderTextColor={COLORS.ardoise}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
-            <ChampTexte
-              style={styles.input}
-              placeholder={t.champDate}
-              placeholderTextColor={COLORS.ardoise}
-              value={date}
-              onChangeText={setDate}
-            />
-            {enfants.length > 0 ? (
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+              <Text style={styles.modalTitre}>{t.modalTitreDemarche}</Text>
+              <ChampTexte style={styles.input} placeholder={t.champTitre} placeholderTextColor={COLORS.ardoise} value={titre} onChangeText={setTitre} />
+              <ChampTexte
+                style={[styles.input, { height: 70 }]}
+                placeholder={t.champDetails}
+                placeholderTextColor={COLORS.ardoise}
+                value={description}
+                onChangeText={setDescription}
+                multiline
+              />
+              <ChampTexte
+                style={styles.input}
+                placeholder={t.champDate}
+                placeholderTextColor={COLORS.ardoise}
+                value={date}
+                onChangeText={setDate}
+              />
+              {enfants.length > 0 ? (
+                <View style={styles.chipsRow}>
+                  {enfants.map((en) => (
+                    <Pressable
+                      key={en.id}
+                      style={[styles.chip, enfantId === en.id && styles.chipActif]}
+                      onPress={() => setEnfantId(enfantId === en.id ? null : en.id)}
+                    >
+                      <Text style={[styles.chipTexte, enfantId === en.id && styles.chipTexteActif]}>{en.prenom}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               <View style={styles.chipsRow}>
-                {enfants.map((en) => (
+                {(['annuelle', 'mensuelle'] as const).map((r) => (
                   <Pressable
-                    key={en.id}
-                    style={[styles.chip, enfantId === en.id && styles.chipActif]}
-                    onPress={() => setEnfantId(enfantId === en.id ? null : en.id)}
+                    key={r}
+                    style={[styles.chip, recurrence === r && styles.chipActif]}
+                    onPress={() => setRecurrence(recurrence === r ? null : r)}
                   >
-                    <Text style={[styles.chipTexte, enfantId === en.id && styles.chipTexteActif]}>{en.prenom}</Text>
+                    <Text style={[styles.chipTexte, recurrence === r && styles.chipTexteActif]}>
+                      {r === 'annuelle' ? t.recurrenceAnnuelle : t.recurrenceMensuelle}
+                    </Text>
                   </Pressable>
                 ))}
               </View>
-            ) : null}
-            <View style={styles.chipsRow}>
-              {(['annuelle', 'mensuelle'] as const).map((r) => (
-                <Pressable
-                  key={r}
-                  style={[styles.chip, recurrence === r && styles.chipActif]}
-                  onPress={() => setRecurrence(recurrence === r ? null : r)}
-                >
-                  <Text style={[styles.chipTexte, recurrence === r && styles.chipTexteActif]}>
-                    {r === 'annuelle' ? t.recurrenceAnnuelle : t.recurrenceMensuelle}
-                  </Text>
+              <View style={styles.modalBoutons}>
+                <Pressable style={styles.btnSecondaire} onPress={() => setModalDemarcheOuvert(false)}>
+                  <Text style={styles.btnSecondaireTexte}>{t.annuler}</Text>
                 </Pressable>
-              ))}
-            </View>
-            <View style={styles.modalBoutons}>
-              <Pressable style={styles.btnSecondaire} onPress={() => setModalDemarcheOuvert(false)}>
-                <Text style={styles.btnSecondaireTexte}>{t.annuler}</Text>
-              </Pressable>
-              <Pressable style={styles.btnPrincipal} onPress={enregistrerDemarche}>
-                <Text style={styles.btnPrincipalTexte}>{t.ajouter}</Text>
-              </Pressable>
-            </View>
+                <Pressable style={styles.btnPrincipal} onPress={enregistrerDemarche}>
+                  <Text style={styles.btnPrincipalTexte}>{t.ajouter}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
 
       {/* Modal date d'expiration d'un document */}
       <Modal visible={!!documentEnEdition} transparent animationType="slide" onRequestClose={() => setDocumentEnEdition(null)}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCarte}>
             <Text style={styles.modalTitre}>{documentEnEdition?.nom}</Text>
             <ChampTexte
@@ -314,7 +317,7 @@ export default function EcheancesScreen() {
               </Pressable>
             </View>
           </View>
-        </View>
+        </FondModale>
       </Modal>
     </View>
   );
@@ -354,7 +357,7 @@ const styles = StyleSheet.create({
   ajouterBtnTexte: { fontFamily: FONTS.bodySemibold, fontSize: 13.5, color: COLORS.blanc },
 
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)', justifyContent: 'flex-end' },
-  modalCarte: { backgroundColor: COLORS.ivoire, borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg, padding: SPACING.xl },
+  modalCarte: { backgroundColor: COLORS.ivoire, borderTopLeftRadius: RADIUS.lg, borderTopRightRadius: RADIUS.lg, padding: SPACING.xl, maxHeight: '92%' },
   modalTitre: { fontFamily: FONTS.displaySemibold, fontSize: 16, color: COLORS.vertProfond, marginBottom: SPACING.md },
   input: {
     backgroundColor: COLORS.blanc, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: 10,

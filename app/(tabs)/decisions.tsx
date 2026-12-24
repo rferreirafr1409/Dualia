@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { useStore } from '../../store/useStore';
 import { alerter } from '../../lib/dialogue';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../constants/theme';
+import { FondModale } from '../../components/EcranFormulaire';
 import { ShieldIcon, ExportIcon } from '../../components/icons';
 import { StatutDecision, ParentRole } from '../../types';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -559,43 +560,45 @@ export default function DecisionsScreen() {
       </Modal>
 
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={closeModal}>
-        <View style={styles.modalOverlay}>
+        <FondModale style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>{t.modalTitre}</Text>
-            {draft ? (
-              <Text style={styles.modalHint}>{t.modalHint}</Text>
-            ) : null}
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+              <Text style={styles.modalTitle}>{t.modalTitre}</Text>
+              {draft ? (
+                <Text style={styles.modalHint}>{t.modalHint}</Text>
+              ) : null}
 
-            <Text style={styles.fieldLabel}>{t.champTitre}</Text>
-            <ChampTexte
-              value={formTitre}
-              onChangeText={setFormTitre}
-              placeholder={t.placeholderTitre}
-              placeholderTextColor={COLORS.ardoise}
-              style={styles.input}
-            />
+              <Text style={styles.fieldLabel}>{t.champTitre}</Text>
+              <ChampTexte
+                value={formTitre}
+                onChangeText={setFormTitre}
+                placeholder={t.placeholderTitre}
+                placeholderTextColor={COLORS.ardoise}
+                style={styles.input}
+              />
 
-            <Text style={styles.fieldLabel}>{t.champDescription}</Text>
-            <ChampTexte
-              value={formDescription}
-              onChangeText={setFormDescription}
-              placeholder={t.placeholderDescription}
-              placeholderTextColor={COLORS.ardoise}
-              style={[styles.input, styles.inputMultiline]}
-              multiline
-              numberOfLines={4}
-            />
+              <Text style={styles.fieldLabel}>{t.champDescription}</Text>
+              <ChampTexte
+                value={formDescription}
+                onChangeText={setFormDescription}
+                placeholder={t.placeholderDescription}
+                placeholderTextColor={COLORS.ardoise}
+                style={[styles.input, styles.inputMultiline]}
+                multiline
+                numberOfLines={4}
+              />
 
-            <View style={styles.modalActions}>
-              <Pressable style={[styles.modalBtn, styles.modalBtnCancel]} onPress={closeModal}>
-                <Text style={styles.modalBtnCancelText}>{t.annuler}</Text>
-              </Pressable>
-              <Pressable style={[styles.modalBtn, styles.modalBtnSubmit]} onPress={submitDecision}>
-                <Text style={styles.modalBtnSubmitText}>{t.proposer}</Text>
-              </Pressable>
-            </View>
+              <View style={styles.modalActions}>
+                <Pressable style={[styles.modalBtn, styles.modalBtnCancel]} onPress={closeModal}>
+                  <Text style={styles.modalBtnCancelText}>{t.annuler}</Text>
+                </Pressable>
+                <Pressable style={[styles.modalBtn, styles.modalBtnSubmit]} onPress={submitDecision}>
+                  <Text style={styles.modalBtnSubmitText}>{t.proposer}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </FondModale>
       </Modal>
     </View>
   );
@@ -666,7 +669,7 @@ const styles = StyleSheet.create({
   modalOverlay: { flex: 1, backgroundColor: 'rgba(28,43,37,0.5)', justifyContent: 'flex-end' },
   modalCard: {
     backgroundColor: COLORS.ivoire, borderTopLeftRadius: RADIUS.xl, borderTopRightRadius: RADIUS.xl,
-    padding: SPACING.xl, paddingBottom: SPACING.xxxl,
+    padding: SPACING.xl, paddingBottom: SPACING.xxxl, maxHeight: '92%',
   },
   modalTitle: { fontFamily: FONTS.display, fontSize: 19, color: COLORS.vertProfond },
 

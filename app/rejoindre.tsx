@@ -19,6 +19,7 @@ import { supabase } from '../constants/supabase';
 import { useStore } from '../store/useStore';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { aideMotDePasse, validerMotDePasse, traduireErreurAuth } from '../constants/motDePasse';
 import { TRADUCTIONS } from '../constants/i18n';
 import {
@@ -350,75 +351,74 @@ export default function RejoindreScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{t.titre(nomInvitant)}</Text>
-        <Text style={styles.sousTitre}>
-          {sessionCorrespond ? t.sousTitreConnecte(nomInvitant) : t.sousTitreCreer(nomInvitant)}
-        </Text>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{t.titre(nomInvitant)}</Text>
+      <Text style={styles.sousTitre}>
+        {sessionCorrespond ? t.sousTitreConnecte(nomInvitant) : t.sousTitreCreer(nomInvitant)}
+      </Text>
 
-        {refus ? <Text style={styles.refus}>{refus}</Text> : null}
+      {refus ? <Text style={styles.refus}>{refus}</Text> : null}
 
-        <Text style={styles.label}>{t.votrePrenom}</Text>
-        <ChampTexte
-          style={styles.input}
-          value={prenom}
-          onChangeText={setPrenom}
-          placeholder={t.prenomPlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-        />
+      <Text style={styles.label}>{t.votrePrenom}</Text>
+      <ChampTexte
+        style={styles.input}
+        value={prenom}
+        onChangeText={setPrenom}
+        placeholder={t.prenomPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+      />
 
-        <Text style={styles.label}>{t.email}</Text>
-        <ChampTexte
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder={t.emailPlaceholder}
-          placeholderTextColor={COLORS.ardoise}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+      <Text style={styles.label}>{t.email}</Text>
+      <ChampTexte
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder={t.emailPlaceholder}
+        placeholderTextColor={COLORS.ardoise}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
 
-        <Text style={styles.label}>{t.code}</Text>
-        <Text style={styles.aideCode}>{t.codeAide(nomInvitant)}</Text>
-        <ChampTexte
-          style={styles.input}
-          value={code}
-          onChangeText={setCode}
-          placeholder="123456"
-          placeholderTextColor={COLORS.ardoise}
-          keyboardType="number-pad"
-          maxLength={7}
-        />
+      <Text style={styles.label}>{t.code}</Text>
+      <Text style={styles.aideCode}>{t.codeAide(nomInvitant)}</Text>
+      <ChampTexte
+        style={styles.input}
+        value={code}
+        onChangeText={setCode}
+        placeholder="123456"
+        placeholderTextColor={COLORS.ardoise}
+        keyboardType="number-pad"
+        maxLength={7}
+      />
 
-        {sessionCorrespond ? (
-          <Text style={styles.aide}>{t.compteConnecte(emailSession)}</Text>
+      {sessionCorrespond ? (
+        <Text style={styles.aide}>{t.compteConnecte(emailSession)}</Text>
+      ) : (
+        <>
+          <Text style={styles.label}>{t.motDePasse}</Text>
+          <ChampTexte
+            style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
+            value={motDePasse}
+            onChangeText={setMotDePasse}
+            placeholder={aideMotDePasse(langue)}
+            placeholderTextColor={COLORS.ardoise}
+            secureTextEntry
+            returnKeyType="done"
+          />
+          <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
+            {erreurMotDePasse ?? aideMotDePasse(langue)}
+          </Text>
+        </>
+      )}
+
+      <Pressable style={styles.boutonPrincipal} onPress={rejoindre} disabled={chargement}>
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
         ) : (
-          <>
-            <Text style={styles.label}>{t.motDePasse}</Text>
-            <ChampTexte
-              style={[styles.input, !!erreurMotDePasse && styles.inputErreur]}
-              value={motDePasse}
-              onChangeText={setMotDePasse}
-              placeholder={aideMotDePasse(langue)}
-              placeholderTextColor={COLORS.ardoise}
-              secureTextEntry
-            />
-            <Text style={[styles.aide, !!erreurMotDePasse && styles.aideErreur]}>
-              {erreurMotDePasse ?? aideMotDePasse(langue)}
-            </Text>
-          </>
+          <Text style={styles.boutonPrincipalTexte}>{t.rejoindre}</Text>
         )}
-
-        <Pressable style={styles.boutonPrincipal} onPress={rejoindre} disabled={chargement}>
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{t.rejoindre}</Text>
-          )}
-        </Pressable>
-      </View>
-    </View>
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   centreEcran: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.ivoire },
   // Colonne de formulaire : pleine largeur sur telephone, bornee et centree
   // sur grand ecran, pour ne pas etirer les champs d'un bord a l'autre.
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  contentCentre: { flexGrow: 1, paddingVertical: SPACING.xl, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titre: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   refus: {

@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../constants/supabase';
 import { lienApplication } from '../constants/liens';
 import { COLORS, FONTS, SPACING, RADIUS } from '../constants/theme';
+import EcranFormulaire from '../components/EcranFormulaire';
 import { retour } from '../lib/navigation';
 import { useStore } from '../store/useStore';
 
@@ -162,35 +163,33 @@ export default function MotDePasseOublieScreen() {
   }
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.contentCentre}>
-        <Text style={styles.titre}>{l.titre}</Text>
-        <Text style={styles.sousTitre}>{l.sousTitre}</Text>
+    <EcranFormulaire contentContainerStyle={styles.contentCentre}>
+      <Text style={styles.titre}>{l.titre}</Text>
+      <Text style={styles.sousTitre}>{l.sousTitre}</Text>
 
-        <Text style={styles.label}>{l.email}</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="vous@exemple.com"
-          placeholderTextColor={COLORS.ardoise}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+      <Text style={styles.label}>{l.email}</Text>
+      <TextInput
+        style={styles.input}
+        value={email}
+        onChangeText={setEmail}
+        placeholder="vous@exemple.com"
+        placeholderTextColor={COLORS.ardoise}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
 
-        <Pressable style={styles.boutonPrincipal} onPress={envoyerLien} disabled={chargement}>
-          {chargement ? (
-            <ActivityIndicator color={COLORS.blanc} />
-          ) : (
-            <Text style={styles.boutonPrincipalTexte}>{l.envoyer}</Text>
-          )}
-        </Pressable>
+      <Pressable style={styles.boutonPrincipal} onPress={envoyerLien} disabled={chargement}>
+        {chargement ? (
+          <ActivityIndicator color={COLORS.blanc} />
+        ) : (
+          <Text style={styles.boutonPrincipalTexte}>{l.envoyer}</Text>
+        )}
+      </Pressable>
 
-        <Pressable onPress={() => retour(router, '/connexion')}>
-          <Text style={styles.lienTexteSecondaire}>{l.retour}</Text>
-        </Pressable>
-      </View>
-    </View>
+      <Pressable onPress={() => retour(router, '/connexion')}>
+        <Text style={styles.lienTexteSecondaire}>{l.retour}</Text>
+      </Pressable>
+    </EcranFormulaire>
   );
 }
 
@@ -198,7 +197,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: COLORS.ivoire },
   // Colonne de formulaire : pleine largeur sur telephone, bornee et centree
   // sur grand ecran, pour ne pas etirer les champs d'un bord a l'autre.
-  contentCentre: { flex: 1, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  contentCentre: { flexGrow: 1, paddingVertical: SPACING.xl, justifyContent: 'center', paddingHorizontal: SPACING.xl, width: '100%', maxWidth: 560, alignSelf: 'center' },
   titre: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.vertProfond, marginBottom: SPACING.sm },
   sousTitre: { fontFamily: FONTS.body, fontSize: 13.5, color: COLORS.ardoise, lineHeight: 19, marginBottom: SPACING.xl },
   label: { fontFamily: FONTS.bodySemibold, fontSize: 12.5, color: COLORS.vertProfond, marginBottom: 6, marginTop: SPACING.md },
