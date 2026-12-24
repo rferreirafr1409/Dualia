@@ -25,7 +25,7 @@ module.exports = {
     // l'appli mobile. Les deux environnements partagent ce projet.
     "owner": "r-digital-instore",
     "scheme": EST_PREPROD ? 'dualia-preprod' : 'dualia',
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -42,7 +42,12 @@ module.exports = {
       "infoPlist": {
         // Dualia n'utilise que le chiffrement standard (HTTPS) : evite la
         // question sur l'export de cryptographie a chaque envoi sur TestFlight.
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        // Requis pour que iOS lise les fichiers de "locales" ci-dessous.
+        "CFBundleAllowMixedLocalizations": true,
+        // Langue de repli de l'app (constants/i18n.ts), et non l'anglais
+        // qu'Expo declare par defaut.
+        "CFBundleDevelopmentRegion": "fr"
       }
     },
     "android": {
@@ -52,6 +57,15 @@ module.exports = {
         "backgroundColor": "#1C5A47"
       },
       "predictiveBackGestureEnabled": false
+    },
+    // Langues reellement prises en charge. Sans ces fichiers, l'App Store
+    // n'annonce que l'anglais, et les demandes d'autorisation (photos,
+    // appareil photo) s'affichent en francais partout.
+    "locales": {
+      "fr": "./assets/langues/fr.json",
+      "en": "./assets/langues/en.json",
+      "es": "./assets/langues/es.json",
+      "pt-PT": "./assets/langues/pt-PT.json"
     },
     "web": {
       "output": "static"
@@ -67,6 +81,7 @@ module.exports = {
     "plugins": [
       "expo-router",
       "expo-font",
+      "expo-localization",
       [
         "expo-image-picker",
         {

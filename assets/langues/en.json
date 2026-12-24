@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Dualia uses your photos to attach a receipt, a supporting document, a photo of your child or a memory.",
+    "NSCameraUsageDescription": "Dualia uses the camera to scan a receipt or a supporting document."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Dualia accede a tus fotos para adjuntar un ticket, un justificante, un documento, una foto de tu hijo o un recuerdo.",
+    "NSCameraUsageDescription": "Dualia utiliza la cámara para escanear un ticket o un justificante."
+  }
+}

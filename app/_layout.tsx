@@ -62,6 +62,21 @@ const ECRANS_PUBLICS = [
   'reinitialiser-mot-de-passe',
 ];
 
+// Attend que le stockage local ait ete relu, 2 secondes au plus : s'il est
+// illisible, l'application doit demarrer quand meme.
+function attendreStockageLocal(): Promise<void> {
+  if (useStore.persist.hasHydrated()) return Promise.resolve();
+  return new Promise((resoudre) => {
+    const arreter = useStore.persist.onFinishHydration(() => finir());
+    const minuteur = setTimeout(() => finir(), 2000);
+    function finir() {
+      clearTimeout(minuteur);
+      arreter();
+      resoudre();
+    }
+  });
+}
+
 // initialiserSession() charge les vraies données (session Supabase, espace
 // familial, parents, enfants...) une fois au tout premier démarrage de
 // l'app — quelle que soit la page d'entrée (accueil, un lien direct, un
@@ -108,10 +123,17 @@ export default function RootLayout() {
     // resterait sur le rond de chargement pour toujours, et un rechargement
     // reproduirait le probleme. Un ecran blanc au demarrage serait pire que la
     // faille que cette garde corrige.
-    initialiserSession().catch((e) => {
-      console.error('[Dualia] Initialisation de session interrompue :', e);
-      useStore.setState({ sessionActive: null, sessionVerifiee: true, chargementInitial: false });
-    });
+    //
+    // La langue de l'appareil est lue AVANT la session (la langue du compte
+    // l'emporte ensuite) et APRES le stockage local, qui l'ecraserait.
+    attendreStockageLocal()
+      .then(() => useStore.getState().detecterLangueAuto())
+      .catch((e) => console.error('[Dualia] Langue de l’appareil non lue :', e))
+      .then(() => initialiserSession())
+      .catch((e) => {
+        console.error('[Dualia] Initialisation de session interrompue :', e);
+        useStore.setState({ sessionActive: null, sessionVerifiee: true, chargementInitial: false });
+      });
 
     // Une session peut tomber en cours d'usage : jeton revoque, mot de passe
     // change depuis un autre appareil, compte supprime. Sans cette ecoute,

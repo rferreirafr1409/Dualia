@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { getLocales } from 'expo-localization';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -1865,12 +1866,13 @@ export const useStore = create<DualiaStore>()(
     if (langueDetectee) return;
     set({ langueDetectee: true });
 
-    if (Platform.OS !== 'web' || typeof navigator === 'undefined') return;
-
-    const code = (navigator.language || '').toLowerCase();
-    if (code.startsWith('es')) setLangue('es');
-    else if (code.startsWith('pt')) setLangue('pt');
-    else if (code.startsWith('en')) setLangue('en');
+    // Premiere langue de l'appareil (telephone ou navigateur) que l'app parle.
+    // Aucune : on garde le francais.
+    const LANGUES: Langue[] = ['fr', 'pt', 'es', 'en'];
+    const langue = getLocales()
+      .map((l) => l.languageCode as Langue)
+      .find((code) => LANGUES.includes(code));
+    if (langue && langue !== get().langue) setLangue(langue);
   },
 
   inviterTiers: async (tr, enfantIds) => {
@@ -2670,7 +2672,9 @@ export const useStore = create<DualiaStore>()(
         parentsTraduits[role] = { ...p, nom: NOMS_PARENT_PAR_DEFAUT[langue]?.[role] ?? p.nom };
       }
     });
-    set({ langue, familyCard: cartes[langue] ?? FAMILY_CARD_FR, parents: parentsTraduits });
+    // Un choix explicite vaut detection : le prochain demarrage ne doit pas
+    // le remplacer par la langue de l'appareil.
+    set({ langue, langueDetectee: true, familyCard: cartes[langue] ?? FAMILY_CARD_FR, parents: parentsTraduits });
     // La langue etait memorisee dans le navigateur seulement : un parent qui
     // se connectait sur un autre appareil, ou apres quelqu'un d'autre sur le
     // meme navigateur, retrouvait une langue qui n'etait pas la sienne. On
@@ -4214,6 +4218,7 @@ export const useStore = create<DualiaStore>()(
         // personne à l'autre sur un ordinateur partagé.
         parents: state.parents,
         langue: state.langue,
+        langueDetectee: state.langueDetectee,
         demoVue: state.demoVue,
         evenements: state.evenements,
         evenementsCalendrier: state.evenementsCalendrier,
