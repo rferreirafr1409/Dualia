@@ -34,6 +34,7 @@ import {
 import * as FileSystem from 'expo-file-system/legacy';
 import { useRouter } from 'expo-router';
 import { useStore } from '../store/useStore';
+import { formatMontant } from '../lib/comptes';
 import { entetesBackend } from '../lib/appelBackend';
 import { TRADUCTIONS } from '../constants/i18n';
 import { choisirFichierPDF } from '../lib/pickerFichierPDF';
@@ -276,6 +277,7 @@ export default function JugementUpload({ onTermine }: JugementUploadProps) {
   const ajouterDocument = useStore((s) => s.ajouterDocument);
   const parentActif = useStore((s) => s.parentActif);
   const langue = useStore((s) => s.langue);
+  const devise = useStore((s) => s.devise);
   const t = TRADUCTIONS[langue].decisions;
 
   const [statut, setStatut] = useState('idle'); // idle | extraction_texte | extraction_clauses | termine | erreur
@@ -577,7 +579,7 @@ export default function JugementUpload({ onTermine }: JugementUploadProps) {
                 label={t.montant}
                 valeur={
                   pension.montant_initial_eur
-                    ? `${pension.montant_initial_eur} € / ${t.periodicite.toLowerCase()}${
+                    ? `${formatMontant(Number(pension.montant_initial_eur), langue, devise)} / ${t.periodicite.toLowerCase()}${
                         pension.par_enfant_ou_global === 'par_enfant' ? t.totalTousEnfants : ''
                       }`
                     : null

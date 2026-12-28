@@ -3,7 +3,7 @@
 
 import {
   centimes, repartir, calculerSolde, reconcilierLignes, grouperLignes,
-  parserMontant, lignesDetailPourGroupe, formatMontant,
+  parserMontant, lignesDetailPourGroupe, formatMontant, deviseDeRegion, estDevise,
 } from './lib/comptes';
 import { basePartageable, depassePlafond, listerConditions, aDesConditions, libellesConditions } from './lib/conditionsCadre';
 import { jourLocal, aujourdHuiLocal, depuisJourLocal, ajouterJours, ajouterAnnees, jourPourBase } from './lib/dates';
@@ -267,16 +267,33 @@ ok('false explicite ne compte pas comme une condition', !aDesConditions({ accord
 
 
 console.log('\n-- mise en forme des montants, dans la langue du parent');
-const fr = formatMontant(1234.56, 'fr');
+const fr = formatMontant(1234.56, 'fr', 'EUR');
 ok('fr : virgule decimale', fr.includes('1') && fr.includes('234') && fr.includes(',56'), fr);
 ok('fr : pas de point decimal', !/\d\.\d\d(?!\d)/.test(fr), fr);
-const en = formatMontant(1234.56, 'en');
+const en = formatMontant(1234.56, 'en', 'EUR');
 ok('en : point decimal', en.includes('.56'), en);
 for (const lg of ['fr', 'pt', 'es', 'en'] as const) {
-  ok(`${lg} : deux decimales toujours`, /\d[.,]\d\d(\D|$)/.test(formatMontant(5, lg)), formatMontant(5, lg));
-  ok(`${lg} : symbole euro present`, formatMontant(5, lg).includes('€'), formatMontant(5, lg));
+  ok(`${lg} : deux decimales toujours`, /\d[.,]\d\d(\D|$)/.test(formatMontant(5, lg, 'EUR')), formatMontant(5, lg, 'EUR'));
+  ok(`${lg} : symbole euro present`, formatMontant(5, lg, 'EUR').includes('€'), formatMontant(5, lg, 'EUR'));
 }
-eq('arrondi au centime avant affichage', formatMontant(0.005, 'en'), formatMontant(0.01, 'en'));
+for (const lg of ['fr', 'pt', 'es', 'en'] as const) {
+  const gbp = formatMontant(1234.56, lg, 'GBP');
+  ok(`${lg} : livre sterling, « £ » seul`, gbp.includes('£') && !/GB/.test(gbp) && !gbp.includes('€'), gbp);
+  const chf = formatMontant(1234.56, lg, 'CHF');
+  ok(`${lg} : franc suisse, « CHF »`, chf.includes('CHF') && !chf.includes('€'), chf);
+}
+ok('en : £1,234.56', formatMontant(1234.56, 'en', 'GBP') === '£1,234.56');
+eq('region GB => GBP', deviseDeRegion('GB'), 'GBP');
+eq('region CH => CHF', deviseDeRegion('CH'), 'CHF');
+eq('region FR => EUR', deviseDeRegion('FR'), 'EUR');
+eq('region inconnue => EUR', deviseDeRegion(null), 'EUR');
+ok('devise inconnue refusee', !estDevise('USD') && !estDevise(undefined) && estDevise('CHF'));
+eq("'£45.90'", parserMontant('£45.90'), 45.9);
+eq("'CHF 45.90'", parserMontant('CHF 45.90'), 45.9);
+eq("'1\'234.50' (notation suisse)", parserMontant("1'234.50"), 1234.5);
+eq("'1’234' (notation suisse, apostrophe courbe)", parserMontant('1’234'), 1234);
+ok("'1'23' rejete", Number.isNaN(parserMontant("1'23")));
+eq('arrondi au centime avant affichage', formatMontant(0.005, 'en', 'EUR'), formatMontant(0.01, 'en', 'EUR'));
 
 console.log('\n-- libelles des conditions : completude dans les quatre langues');
 const cles = Object.keys(libellesConditions('fr')).sort();

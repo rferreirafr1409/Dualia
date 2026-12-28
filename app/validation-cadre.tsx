@@ -161,11 +161,12 @@ function phraseVacances(v: VerdictVacances, langue: 'fr' | 'es' | 'pt' | 'en'): 
 export default function ValidationCadreScreen() {
   const router = useRouter();
   const langue = useStore((s) => s.langue);
+  const devise = useStore((s) => s.devise);
   const lcCadre = libellesConditions(langue);
   // Exactement la même fonction que l'écran Finances : un plafond doit se lire
   // à l'identique là où on le valide et là où on l'applique. Dupliquer la mise
   // en forme, c'était laisser les deux écrans diverger à la première retouche.
-  const formatMontantCadre = (n: number) => formatMontant(n, langue);
+  const formatMontantCadre = (n: number) => formatMontant(n, langue, devise);
   const t = TRADUCTIONS[langue].validationCadre;
   const localeDate = langue === 'pt' ? 'pt-PT' : langue === 'es' ? 'es-ES' : langue === 'en' ? 'en-GB' : 'fr-FR';
 
@@ -444,10 +445,10 @@ export default function ValidationCadreScreen() {
         {cadreFamilial.pension && (
           <View style={styles.pensionCard}>
             <Text style={styles.pensionEyebrow}>{t.pensionEyebrow}</Text>
-            <Text style={styles.pensionMontant}>{cadreFamilial.pension.montant} {t.pensionParMois}</Text>
+            <Text style={styles.pensionMontant}>{formatMontantCadre(cadreFamilial.pension.montant)} {t.pensionParMois}</Text>
             {cadreFamilial.pension.montantParEnfant && cadreFamilial.pension.nombreEnfantsConcernes ? (
               <Text style={styles.pensionMeta}>
-                {t.pensionParEnfant(cadreFamilial.pension.montantParEnfant, cadreFamilial.pension.nombreEnfantsConcernes)}
+                {t.pensionParEnfant(formatMontantCadre(cadreFamilial.pension.montantParEnfant), cadreFamilial.pension.nombreEnfantsConcernes)}
               </Text>
             ) : null}
             <Text style={styles.pensionMeta}>{t.pensionPeriodicite(cadreFamilial.pension.periodicite)}</Text>

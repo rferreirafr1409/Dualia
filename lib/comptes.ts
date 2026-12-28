@@ -16,25 +16,49 @@
 
 export type LigneTicket = { libelle: string; montant: number; categorie: string };
 
+/** Devises proposees par Dualia. Une seule par espace familial. */
+export const DEVISES = ['EUR', 'GBP', 'CHF'] as const;
+export type Devise = (typeof DEVISES)[number];
+
+const SYMBOLES: Record<Devise, string> = { EUR: '€', GBP: '£', CHF: 'CHF' };
+
+export function estDevise(v: unknown): v is Devise {
+  return DEVISES.includes(v as Devise);
+}
+
+/** Devise de depart d'un nouvel espace, d'apres la region de l'appareil. */
+export function deviseDeRegion(region: string | null | undefined): Devise {
+  if (region === 'GB') return 'GBP';
+  if (region === 'CH' || region === 'LI') return 'CHF';
+  return 'EUR';
+}
+
 /**
- * Mise en forme d'un montant, dans la langue du parent.
+ * Mise en forme d'un montant, dans la langue du parent et la devise de la
+ * famille.
  *
  * Toutes les langues de Dualia sauf l'anglais ecrivent la decimale avec une
  * virgule : `${n.toFixed(2)} €` affichait « 1234.56 € » a un parent francais.
  * Une seule fonction pour toute l'application, pour qu'un plafond se lise a
  * l'identique la ou on le valide et la ou on l'applique.
+ *
+ * La devise est obligatoire : l'oublier afficherait des euros a une famille
+ * qui compte en livres.
  */
-export function formatMontant(n: number, langue: 'fr' | 'pt' | 'es' | 'en' = 'fr'): string {
+export function formatMontant(n: number, langue: 'fr' | 'pt' | 'es' | 'en', devise: Devise): string {
   const locale = langue === 'pt' ? 'pt-PT' : langue === 'es' ? 'es-ES' : langue === 'en' ? 'en-GB' : 'fr-FR';
   try {
-    return new Intl.NumberFormat(locale, {
+    const texte = new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: 'EUR',
+      currency: devise,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(centimes(n));
+    // Hors du Royaume-Uni, la livre s'ecrit « £GB » ou « GBP » selon la
+    // langue. Tout le monde lit « £ ».
+    return devise === 'GBP' ? texte.replace(/£GB|GB£|GBP/, '£') : texte;
   } catch {
-    return `${centimes(n).toFixed(2)} €`;
+    return `${centimes(n).toFixed(2)} ${SYMBOLES[devise]}`;
   }
 }
 
@@ -118,8 +142,14 @@ export function parserMontant(saisie: string): number {
   if (typeof saisie !== 'string') return NaN;
   // Espaces ordinaires, insecables et insecables fines (separateurs de milliers
   // en francais), plus le symbole monetaire s'il a ete colle avec.
-  let s = saisie.replace(/[\s   ]/g, '').replace(/[€$£]/g, '');
+  let s = saisie.replace(/CHF|GBP|EUR/gi, '').replace(/[\s   ]/g, '').replace(/[€$£]/g, '');
   if (!s) return NaN;
+
+  // Notation suisse : l'apostrophe separe les milliers (1'234.50).
+  if (/['’]/.test(s)) {
+    if (!/^-?\d{1,3}(['’]\d{3})+([.,]\d{1,2})?$/.test(s)) return NaN;
+    s = s.replace(/['’]/g, '');
+  }
   if (!/^-?[\d.,]+$/.test(s)) return NaN;
 
   // Un separateur de milliers ne peut grouper que des tranches de 3 chiffres.

@@ -55,18 +55,22 @@ const URL_SCAN_TICKET = `${BACKEND_URL}/api/scan-ticket`;
 const LIBELLES_PENSION = {
   fr: {
     titre: 'Pension et revalorisation',
+    titreSimple: 'Pension',
     sousTitre: (m: string) => `${m} — calculer l’indexation`,
   },
   es: {
     titre: 'Pensión y actualización',
+    titreSimple: 'Pensión',
     sousTitre: (m: string) => `${m} — calcular la actualización`,
   },
   pt: {
     titre: 'Pensão e atualização',
+    titreSimple: 'Pensão',
     sousTitre: (m: string) => `${m} — calcular a atualização`,
   },
   en: {
     titre: 'Child support and indexation',
+    titreSimple: 'Child support',
     sousTitre: (m: string) => `${m} — work out the indexation`,
   },
 } as const;
@@ -374,6 +378,7 @@ function FinancesScreenInner() {
   const televerserPieceJointe = useStore((s) => s.televerserPieceJointe);
   const supprimerJustificatif = useStore((s) => s.supprimerJustificatif);
   const langue = useStore((s) => s.langue);
+  const devise = useStore((s) => s.devise);
   const cadreFamilial = useStore((s) => s.cadreFamilial);
   const router = useRouter();
   const t = TRADUCTIONS[langue].finances;
@@ -444,7 +449,7 @@ function FinancesScreenInner() {
   // valider ou appliquer une règle dont on ne voit pas les conditions, ce n'est
   // pas valider. Voir lib/conditionsCadre pour la règle de conduite complète.
   // Un parent français doit lire « 1 234,56 € », pas « 1234.56 € ».
-  const formatMontant = (n: number) => formatMontantBrut(n, langue);
+  const formatMontant = (n: number) => formatMontantBrut(n, langue, devise);
   const lc = libellesConditions(langue);
   // Les conditions du jugement portent sur la CATÉGORIE de dépense, pas sur le
   // mode de partage choisi. Les rattacher au mode « cadre familial » les
@@ -456,7 +461,7 @@ function FinancesScreenInner() {
   const conditionsActives = regleActive?.conditions;
   const lignesConditions = useMemo(
     () => listerConditions(conditionsActives, langue, formatMontant),
-    [conditionsActives, langue]
+    [conditionsActives, langue, devise]
   );
   // Conditions portées par les catégories présentes dans un ticket scanné.
   // Le chemin scan appliquait la règle du cadre familial sans jamais montrer
@@ -1121,11 +1126,12 @@ function FinancesScreenInner() {
             <View style={styles.cadreCardGauche}>
               <Ionicons name="trending-up-outline" size={20} color={COLORS.terracotta} />
               <View>
-                <Text style={styles.cadreCardTitre}>{LIBELLES_PENSION[langue].titre}</Text>
+                <Text style={styles.cadreCardTitre}>{devise === 'EUR' ? LIBELLES_PENSION[langue].titre : LIBELLES_PENSION[langue].titreSimple}</Text>
                 <Text style={styles.cadreCardSousTitre}>
-                  {LIBELLES_PENSION[langue].sousTitre(
-                    formatMontantBrut(cadreFamilial.pension.montant, langue)
-                  )}
+                  {/* La revalorisation INSEE n'existe qu'en euros. */}
+                  {devise === 'EUR'
+                    ? LIBELLES_PENSION[langue].sousTitre(formatMontant(cadreFamilial.pension.montant))
+                    : formatMontant(cadreFamilial.pension.montant)}
                 </Text>
               </View>
             </View>
