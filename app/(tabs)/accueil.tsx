@@ -138,6 +138,7 @@ export default function AccueilScreen() {
   const isMobile = width < MOBILE_BREAKPOINT;
 
   const langue = useStore((s) => s.langue);
+  const devise = useStore((s) => s.devise);
   const setLangue = useStore((s) => s.setLangue);
   const familyCard = useStore((s) => s.familyCard);
   const decisions = useStore((s) => s.decisions);
@@ -443,7 +444,7 @@ export default function AccueilScreen() {
               <View style={styles.roundIcon}><Ionicons name="wallet-outline" size={14} color={COLORS.vert} /></View>
             </View>
             <Text style={styles.amount}>
-              {formatMontant(Math.abs(soldeFamille.solde), langue)}
+              {formatMontant(Math.abs(soldeFamille.solde), langue, devise)}
             </Text>
             <Text style={styles.muted} numberOfLines={2}>
               {libelleSoldeAccueil}

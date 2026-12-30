@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getLocales } from 'expo-localization';
+import { deviseDeRegion, estDevise, type Devise } from '../lib/comptes';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -1018,6 +1019,11 @@ interface DualiaStore {
   // ---------- Personne / Foyer (BETA-safe) ----------
   foyers: Foyer[];
   configFoyers: ConfigFoyers | null;
+  // Devise de l'espace familial, commune aux deux parents. Les montants sont
+  // enregistres sans devise : en changer ne convertit rien.
+  devise: Devise;
+  // Rend VRAI si la base a bien enregistre.
+  changerDevise: (devise: Devise) => Promise<boolean>;
   chargerFoyers: (familleId: string) => Promise<void>;
   configurerFoyersInitial: (config: ConfigFoyers) => Promise<void>;
   // Rend VRAI si la base a bien enregistre. FAUX si le foyer appartient a
@@ -2045,6 +2051,7 @@ export const useStore = create<DualiaStore>()(
       agendaScolaire: [],
       foyers: [],
       configFoyers: null,
+      devise: 'EUR',
     })),
 
   // Un tiers n'a pas d'espace familial : il a un acces. On ne charge donc
@@ -3369,6 +3376,7 @@ export const useStore = create<DualiaStore>()(
 
   foyers: [],
   configFoyers: null,
+  devise: 'EUR',
 
   chargerFoyers: async (familleId) => {
     // La lecture passe par le serveur, plus par la table.
@@ -3432,7 +3440,18 @@ export const useStore = create<DualiaStore>()(
       .maybeSingle();
     if (erreurFamille) console.error('[Dualia] Échec lecture config_foyers :', erreurFamille);
 
+    // Lecture a part : si la colonne n'existe pas encore dans cette base,
+    // seul l'affichage de la devise en patit, pas la configuration des foyers
+    // (sans elle, l'app renverrait la famille a l'ecran de configuration).
+    const { data: deviseDB, error: erreurDevise } = await supabase
+      .from('familles')
+      .select('devise')
+      .eq('id', familleId)
+      .maybeSingle();
+    if (erreurDevise) console.error('[Dualia] Échec lecture devise :', erreurDevise);
+
     set({
+      ...(estDevise(deviseDB?.devise) ? { devise: deviseDB.devise } : {}),
       foyers: construireFoyers(foyersDB ?? [], personnesDB, enfantsDB),
       configFoyers: (familleDB?.config_foyers as ConfigFoyers) ?? null,
     });
@@ -3449,10 +3468,34 @@ export const useStore = create<DualiaStore>()(
     }
     set({ configFoyers: config });
 
+    // Nouvel espace : la devise suit la region de l'appareil. Jamais sur un
+    // espace qui contient deja des montants. Un echec n'arrete rien : on reste
+    // en euros, et la devise se change dans Parents & foyers.
+    const deviseLocale = deviseDeRegion(getLocales()[0]?.regionCode);
+    if (deviseLocale !== get().devise && get().depenses.length === 0 && !get().cadreFamilial) {
+      await get().changerDevise(deviseLocale);
+    }
+
     const familleId = get().familleId;
     if (familleId) {
       await get().chargerFoyers(familleId);
     }
+  },
+
+  changerDevise: async (devise) => {
+    const familleId = get().familleId;
+    if (!familleId) return false;
+    const { error } = await supabase.rpc('changer_devise', {
+      p_devise: devise,
+      p_famille_id: familleId,
+    });
+    if (error) {
+      console.error('[Dualia] Devise non enregistrée :', error);
+      return false;
+    }
+    // L'espace a pu changer pendant l'appel.
+    if (get().familleId === familleId) set({ devise });
+    return true;
   },
 
   modifierMonPrenom: async (prenom) => {
@@ -4280,6 +4323,7 @@ export const useStore = create<DualiaStore>()(
         espacesFamiliaux: state.espacesFamiliaux,
         foyers: state.foyers,
         configFoyers: state.configFoyers,
+        devise: state.devise,
       }),
 
       // Troisieme porte, et la plus facile a oublier : le stockage local.

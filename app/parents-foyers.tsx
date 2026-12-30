@@ -16,6 +16,8 @@ import { FondModale } from '../components/EcranFormulaire';
 import { TRADUCTIONS } from '../constants/i18n';
 import type { Foyer, ParentRole } from '../types';
 import { retour } from '../lib/navigation';
+import { DEVISES, type Devise } from '../lib/comptes';
+import { alerter, confirmer } from '../lib/dialogue';
 import DemandesEnAttente from '../components/DemandesEnAttente';
 
 export default function ParentsFoyersScreen() {
@@ -59,6 +61,29 @@ export default function ParentsFoyersScreen() {
       setPrenomOuvert(false);
     } finally {
       setSauvegardePrenom(false);
+    }
+  };
+
+  const devise = useStore((s) => s.devise);
+  const changerDevise = useStore((s) => s.changerDevise);
+  const montantsSaisis = useStore((s) => s.depenses.length > 0 || !!s.cadreFamilial);
+  const [deviseEnCours, setDeviseEnCours] = useState(false);
+
+  // Changer la devise touche les deux parents et tous les montants : on le dit
+  // avant, sauf si l'espace n'en contient encore aucun.
+  const choisirDevise = async (choix: Devise) => {
+    if (choix === devise || deviseEnCours) return;
+    if (montantsSaisis) {
+      const oui = await confirmer(
+        t.deviseConfirmerTitre, t.deviseConfirmer(t.devises[choix]), t.deviseChanger, t.deviseAnnuler
+      );
+      if (!oui) return;
+    }
+    setDeviseEnCours(true);
+    try {
+      if (!(await changerDevise(choix))) alerter(t.sectionDevise, t.deviseRefus);
+    } finally {
+      setDeviseEnCours(false);
     }
   };
 
@@ -237,6 +262,23 @@ export default function ParentsFoyersScreen() {
             </Pressable>
           ))
         )}
+
+        <Text style={styles.sectionLabel}>{t.sectionDevise}</Text>
+        <View style={styles.pillRow}>
+          {DEVISES.map((d) => (
+            <Pressable
+              key={d}
+              onPress={() => choisirDevise(d)}
+              disabled={deviseEnCours}
+              style={[styles.pill, d === devise && styles.pillActive]}
+              accessibilityRole="radio"
+              aria-checked={d === devise}
+            >
+              <Text style={[styles.pillText, d === devise && styles.pillTextActive]}>{t.devises[d]}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.deviseAide}>{t.deviseAide}</Text>
       </ScrollView>
 
       <Modal visible={!!foyerOuvert} animationType="slide" transparent onRequestClose={() => setFoyerOuvert(null)}>
@@ -483,6 +525,7 @@ const styles = StyleSheet.create({
   pillText: { fontFamily: FONTS.bodySemibold, fontSize: 12.5, color: COLORS.ardoise },
   pillTextActive: { color: COLORS.ivoire },
 
+  deviseAide: { fontFamily: FONTS.body, fontSize: 12, color: COLORS.ardoise, lineHeight: 17, marginTop: SPACING.sm },
   residenceAide: { fontFamily: FONTS.body, fontSize: 11.5, color: COLORS.ardoise, lineHeight: 16, marginBottom: SPACING.sm },
   residenceLigne: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

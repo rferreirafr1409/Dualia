@@ -306,6 +306,7 @@ const SERIE_INSEE = 'https://www.insee.fr/fr/statistiques/serie/001763852';
 
 export default function CafScreen() {
   const langue = (useStore((s) => s.langue) || 'fr') as Langue;
+  const devise = useStore((s) => s.devise);
   const t = L[langue] ?? L.fr;
   const cadreFamilial = useStore((s) => s.cadreFamilial);
   const verrouillerIndiceInitial = useStore((s) => s.verrouillerIndiceInitial);
@@ -436,14 +437,14 @@ export default function CafScreen() {
         {pension?.montant ? (
           <View style={styles.carte}>
             <Text style={styles.eyebrow}>{t.pensionTitre}</Text>
-            <Text style={styles.montant}>{formatMontant(pension.montant, langue)}</Text>
+            <Text style={styles.montant}>{formatMontant(pension.montant, langue, devise)}</Text>
             <Text style={styles.montantMeta}>{libellePeriodicite}</Text>
 
             {pension.montantParEnfant && pension.nombreEnfantsConcernes ? (
               <Text style={styles.montantMeta}>
                 {t.parEnfant(
                   pension.nombreEnfantsConcernes,
-                  formatMontant(pension.montantParEnfant, langue)
+                  formatMontant(pension.montantParEnfant, langue, devise)
                 )}
               </Text>
             ) : null}
@@ -471,7 +472,10 @@ export default function CafScreen() {
           </View>
         ) : null}
 
-        {pension?.montant ? (
+        {/* L'indice INSEE ne concerne que les pensions en euros : l'appliquer
+            a une pension en livres ou en francs suisses donnerait un montant
+            faux avec l'apparence d'un calcul officiel. */}
+        {pension?.montant && devise === 'EUR' ? (
           <View style={styles.carte}>
             <Text style={styles.eyebrow}>{t.revalTitre}</Text>
 
@@ -593,12 +597,12 @@ export default function CafScreen() {
               <View style={styles.resultat}>
                 <Text style={styles.resultatLabel}>{t.resultatLabel}</Text>
                 <Text style={styles.resultatValeur}>
-                  {formatMontant(montantRevalorise, langue)}
+                  {formatMontant(montantRevalorise, langue, devise)}
                 </Text>
                 <Text style={styles.resultatMeta}>{libellePeriodicite}</Text>
                 <Text style={styles.resultatDetail}>
                   {t.resultatDetail(
-                    formatMontant(pension.montant, langue),
+                    formatMontant(pension.montant, langue, devise),
                     String(indiceActuelNum).replace('.', ','),
                     String(indiceInitialNum).replace('.', ',')
                   )}

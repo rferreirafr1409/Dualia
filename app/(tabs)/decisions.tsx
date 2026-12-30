@@ -189,6 +189,7 @@ export default function DecisionsScreen() {
   const setDraft = useStore((s) => s.setNouvelleDecisionDraft);
   const cadreFamilial = useStore((s) => s.cadreFamilial);
   const langue = useStore((s) => s.langue);
+  const devise = useStore((s) => s.devise);
   const t = TRADUCTIONS[langue].decisions;
   const l = L[langue];
 
@@ -364,7 +365,7 @@ export default function DecisionsScreen() {
               {cadreFamilial.pension?.montant ? (
                 <Text style={styles.fondatriceFait}>
                   {l.pension(
-                    formatMontant(cadreFamilial.pension.montant, langue),
+                    formatMontant(cadreFamilial.pension.montant, langue, devise),
                     periodiciteTexte
                   )}
                 </Text>
